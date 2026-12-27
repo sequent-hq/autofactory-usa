@@ -292,12 +292,12 @@ void main(){
   float f=smoothstep(uFog.x,uFog.y,distance(vP,uEye)); vec3 is=uInkS; float as=uAlphaS; if(uStudio>0.){ is=vE.x>.5?vec3(1.):uInkS; as*=vE.x>.5?1.3*vE.y:vK<.5?.42:vK>1.5?.95:vK>1.3?0.:.6; } o=vec4(mix(uInk,is,s),a*mix(uAlpha,as,s)*(1.-f)); if(o.a<.004) discard;
 }`;
 const DOT_VS = `#version 300 es
-precision highp float; layout(location=0) in vec2 p; uniform mat4 M,VP; uniform float uS,uT,uIn; uniform vec4 uHub[14]; out float vB; flat out float vR;
+precision highp float; layout(location=0) in vec2 p; uniform mat4 M,VP; uniform float uS,uT,uIn,uLift; uniform vec3 uEye; uniform vec4 uHub[14]; out float vB; flat out float vR;
 void main(){ vec4 w=M*vec4(p.x,0.,p.y,1.); float b=0.; for(int i=0;i<14;i++){ if(uHub[i].w<=0.) continue; float d=distance(p,uHub[i].xy), r=(uT-uHub[i].z)*1.35; b+=uHub[i].w*exp(-pow((d-r)/.16,2.))*exp(-max(r,0.)*.42)*step(0.,r); b+=uHub[i].w*.9*exp(-pow(d/.10,2.))*step(0.,uT-uHub[i].z); }
-  float appear=clamp(uIn*2.2-length(p-uHub[0].xy)*.20,0.,1.); vB=clamp(b,0.,1.4); gl_Position=VP*w; float z=gl_Position.w; vR=uS/z*(1.+.9*min(vB,1.))*appear; gl_PointSize=max(vR,.01); if(appear<=0.) gl_Position=vec4(2.); }`;
+  float appear=clamp(uIn*2.2-length(p-uHub[0].xy)*.20,0.,1.); vB=clamp(b,0.,1.4); gl_Position=VP*w; float z=gl_Position.w; vR=uS/z*(1.+.9*min(vB,1.))*appear; gl_PointSize=max(vR,.01); if(uLift>0.){ vec4 q=VP*vec4(w.xyz+normalize(uEye-w.xyz)*uLift,1.); gl_Position.z=q.z/q.w*z; } if(appear<=0.) gl_Position=vec4(2.); }`; // lifted a touch toward the eye, so the ground it lies on never cuts a dot
 const DOT_FS = `#version 300 es
-precision highp float; in float vB; flat in float vR; uniform vec3 uInk; uniform float uAlpha; out vec4 o;
-void main(){ float d=length(gl_PointCoord-.5)*2.; float a=1.-smoothstep(1.-2./max(vR,2.),1.,d); o=vec4(uInk,a*uAlpha*(.34+.66*min(vB,1.))); if(o.a<.01) discard; }`;
+precision highp float; in float vB; flat in float vR; uniform vec3 uInk; uniform float uAlpha,uLie; out vec4 o;
+void main(){ vec2 c=(gl_PointCoord-.5)*2.; c.y/=uLie; float d=length(c), a=1.-smoothstep(1.-2./max(vR*sqrt(uLie),2.),1.,d); o=vec4(uInk,a*uAlpha*(.34+.66*min(vB,1.))); if(o.a<.01) discard; }`;
 
 const FLOOR_VS = `#version 300 es
 precision highp float; out vec2 u; void main(){ vec2 p=vec2(gl_VertexID%2,gl_VertexID/2)*2.; u=p; gl_Position=vec4(p*2.-1.,0.,1.); }`;
@@ -530,8 +530,8 @@ export class Drafter {
     gl.uniform3f(F.uGo, ...go); gl.uniform2f(F.uNv, ...N); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.nextT || t); gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.empty ||= gl.createVertexArray()); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST); return true;
   }
-  dots(g, m, { ink, alpha, size, time, hubs, appear, deep }) { // deep: things standing in front hide them
-    const gl = this.gl, D = this.dot.u; gl.useProgram(this.dot.p); gl.uniformMatrix4fv(D.VP, false, this.VP); gl.uniformMatrix4fv(D.M, false, m); gl.uniform3fv(D.uInk, ink); gl.uniform1f(D.uAlpha, alpha); gl.uniform1f(D.uS, size * this.H); gl.uniform1f(D.uT, time); gl.uniform1f(D.uIn, appear); const h = new Float32Array(56); hubs.slice(0, 14).forEach((q, i) => h.set(q, i * 4)); gl.uniform4fv(D.uHub, h);
+  dots(g, m, { ink, alpha, size, time, hubs, appear, deep, lie = 1 }) { // deep: things standing in front hide them
+    const gl = this.gl, D = this.dot.u; gl.useProgram(this.dot.p); gl.uniformMatrix4fv(D.VP, false, this.VP); gl.uniformMatrix4fv(D.M, false, m); gl.uniform3fv(D.uInk, ink); gl.uniform1f(D.uAlpha, alpha); gl.uniform1f(D.uS, size * this.H); gl.uniform1f(D.uT, time); gl.uniform1f(D.uIn, appear); gl.uniform1f(D.uLie, lie); gl.uniform1f(D.uLift, deep || 0); gl.uniform3fv(D.uEye, this.v.eye); const h = new Float32Array(56); hubs.slice(0, 14).forEach((q, i) => h.set(q, i * 4)); gl.uniform4fv(D.uHub, h);
     gl.enable(gl.BLEND); if (deep) { gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); } else gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(g.v); gl.drawArrays(gl.POINTS, 0, g.n); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
 }
