@@ -217,6 +217,8 @@ h2 { font-weight: 470; font-size: clamp(2.7rem, min(5.3vw, 9.6vh), 7rem); line-h
 .eye { position: relative; height: clamp(200px, min(47vh, 100svh - 350px), 640px); overflow: hidden; background: #0a1c48; color: #fff; }
 .eye img, .eye svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .eye img { object-fit: cover; }
+/* a wide, low window keeps the ring and its label in the picture, and crops the plain part below */
+@supports (width: 1cqw) { .eye { container-type: size; } .eye img, .eye svg { --b: max(100cqh, 62.5cqw); inset: auto 0; top: clamp(100cqh - var(--b), 50cqh - .41 * var(--b), 0px); height: var(--b); } }
 .eye svg { overflow: visible; fill: none; stroke: #fff; stroke-linecap: round; }
 .eye .rim { stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 7px #9cc3ff); }
 .eye .lock { transform-box: fill-box; transform-origin: center; opacity: 0; transform: scale(2.4) rotate(70deg); }
@@ -444,6 +446,7 @@ dialog::backdrop { background: #0a1e42cc; }
   .facts-line .lead { font-size: 18px; }
   #build .say { font-size: 11vw; }
 }
+@media (max-width: 559px), (max-width: 1060px) and (min-aspect-ratio: 1/1) { .eye text { font-size: 56px; } }
 @media (max-width: 380px) { .touch { display: none; } }
 @media (max-height: 680px) and (min-width: 821px) { :root { --head: 64px; } .line-title p { display: none; } .step button { padding: 11px 0; } .panels { min-height: 6em; } .ai .lead { margin-top: .8em; } }
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
