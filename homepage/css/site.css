@@ -328,7 +328,7 @@ dialog::backdrop { background: #0a1e42cc; }
 
 /* ---------- tablets and phones ---------- */
 /* the menu folds into a button before its words run out of room */
-@media (max-width: 1000px), (max-aspect-ratio: 1/1), (max-height: 500px) {
+@media (max-width: 1060px), (max-aspect-ratio: 1/1), (max-height: 500px) {
   #header { grid-template-columns: 1fr auto; }
   #menu { display: grid; }
   #nav { position: absolute; inset: var(--head) 0 auto; display: none; flex-direction: column; gap: 0; max-height: calc(100svh - var(--head)); overflow-y: auto; background: #fff; color: var(--navy); padding: 6px var(--pad) 20px; }
@@ -387,7 +387,7 @@ dialog::backdrop { background: #0a1e42cc; }
   .seen { grid-template-columns: 1fr; }
   .seen .lead { justify-self: start; font-size: 16px; }
   .gains { grid-template-columns: 1fr 1fr; justify-content: stretch; gap: 16px 18px; }
-  .gains dt { font-size: 15px; margin-top: .25em; line-height: 1.3; }
+  .gains dt { font-size: 15px; margin-top: .6em; line-height: 1.3; }
   .strip { --H: 56vw; }
   #proof dl { grid-template-columns: 1fr; gap: 0; }
   #proof dl > div { flex-direction: row; align-items: baseline; gap: .7em; padding: 12px 0; }
