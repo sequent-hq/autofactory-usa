@@ -1,6 +1,6 @@
 // What an AutoFactory can make: eight plain products and something new, drawn live. Each stands on the ground and is about 0.6 m wide.
-import { Part, loft, cyl, box, rrectX, solid, lerp, add, sub, mul, dot, cross, unit, DETAIL } from './engine.js?v=aa48a3c0';
-import { Fresh } from './fresh.js?v=04efece9';
+import { Part, loft, cyl, box, rrectX, solid, lerp, add, sub, mul, dot, cross, unit, DETAIL } from './engine.js?v=51237316';
+import { Fresh } from './fresh.js?v=be57188e';
 
 const TAU = Math.PI * 2;
 const rr = (y, w, d, r, q = 8) => rrectX(y, w, d, r, q).map(([a, b, c]) => [c, a, b]), ring = (y, r, n = 96, w = 0) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, k = r + w * (i % 2 ? 1 : -1); return [k * Math.cos(a), y, k * Math.sin(a)]; });

@@ -1,7 +1,7 @@
 // A factory goes up as you scroll: white model on cobalt ground, ink on every edge, and a sun that runs across the sky while the work goes on.
 // Every piece is one row in a small texture (its matrix, whether it is there yet, how bright it just landed), so the whole site is a few dozen draws.
-import { Part, solid, mm, move, rotX, rotY, perspective, lookAt, clamp, smooth, lerp } from './engine.js?v=aa48a3c0';
-import { SHAPE, PLAN, MAST, pose, tube } from './plant.js?v=79fc0702';
+import { Part, solid, mm, move, rotX, rotY, perspective, lookAt, clamp, smooth, lerp } from './engine.js?v=51237316';
+import { SHAPE, PLAN, MAST, pose, tube } from './plant.js?v=ab6734ed';
 
 const CRANES = [{ p: [47, 0, 8], t: [1.35, 5.0], a: [1.7, 3.1] }, { p: [27, 0, -45], t: [1.55, 4.9], a: [-.1, -1.7] }]; // on the page they stand clear of the words
 

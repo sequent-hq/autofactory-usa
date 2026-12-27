@@ -271,7 +271,7 @@ void main(){
   vec4 ca=VP*vec4(A,1.), cb=VP*vec4(B,1.); float n=.03; if(ca.w<n&&cb.w<n) return;
   if(ca.w<n) ca=mix(ca,cb,(n-ca.w)/(cb.w-ca.w)); else if(cb.w<n) cb=mix(cb,ca,(n-cb.w)/(ca.w-cb.w));
   vec2 pa=ca.xy/ca.w*uRes*.5, pb=cb.xy/cb.w*uRes*.5, d=pb-pa; float L=length(d); vec2 h=L>1e-3?d/L:vec2(1.,0.), nr=vec2(-h.y,h.x);
-  float w=uW*(k.x<.5?1.30:k.x>1.5?.74:1.); vHw=w*.5+1.; vec4 c=mix(ca,cb,q.x); c.xy+=(nr*q.y*vHw+h*(q.x*2.-1.)*(uHid>0.?.1:w*.34))/(uRes*.5)*c.w;
+  float w=uW*(k.x<.5?1.30:k.x>1.5?.74:1.); vHw=w*.5+1.; vec4 c=mix(ca,cb,q.x); c.xy+=(nr*q.y*vHw+h*(q.x*2.-1.)*(uHid>0.?.1:w*.34*smoothstep(12.,44.,L)))/(uRes*.5)*c.w; // long strokes meet at corners and need a little overlap; the short ones of a curve would show it as beads
   vA=q.y; vD=(k.z+q.x*l*t)*uPx; gl_Position=c;
 }`;
 const LINE_FS = `#version 300 es

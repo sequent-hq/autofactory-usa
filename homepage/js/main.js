@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js?v=ff803558';
-import { clamp, smooth } from './engine.js?v=aa48a3c0';
+import { Scenes, TAGS } from './scenes.js?v=799aa838';
+import { clamp, smooth } from './engine.js?v=51237316';
 import { Score, mixFor } from './score.js?v=d9d1191c';
-import { MILL } from './mill.js?v=3e5153c6';
+import { MILL } from './mill.js?v=72df6ee0';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -121,7 +121,7 @@ function frame(now) {
   const pin = (k, e = k) => Math.max(0, box[k].top - sy) + Math.min(0, box[e].end - sy - vh), ride = (k, a, e) => { const d = pin(k, e) / D.h; return d ? [a[0], a[1] + d, a[2], a[3] + d] : a; }; // a drawing arrives together with its words, and leaves with them
   let marks = null, spot = null; show('home', 'home', () => { marks = scenes.hero(clamp(h), area.home, o); });
   show('products', 'products', () => scenes.product(near, shelf.spin, ride('products', area.products), o));
-  show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', area.network), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
+  show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', el.slim ? area.network : area.network.map((v, i) => { const u = smooth(.05, .8, n); return v * u + [.47, .17, .985, .95][i] * (1 - u); })), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
   // a label sits inside its screen, which scrolls; the drawing is measured from the top of the window
   tags.forEach((g, i) => { const p = marks?.[i]; if (p) g.style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] - pin('home')).toFixed(1)}px)`; set(g, 'on', !!p); });
   const found = !!spot && (d > 4.75 && d < 5.95 || d > 7.18); if (spot) { el.focus.style.transform = `translate(${spot[0].toFixed(1)}px,${(spot[1] - pin('ai')).toFixed(1)}px)`; el.focus.style.setProperty('--s', Math.max(46, spot[2]).toFixed(1) + 'px'); } set(el.focus, 'on', found);
@@ -156,7 +156,7 @@ const site = { R: null, asked: false, step: -1, n: -1, q: 1, try: trier(.3, .7),
 // Without the link to the walkthrough (#walk-link) on the page, the story ends when the lights go out, and the section is that much shorter.
 const WALK = !!$('#walk-link'), PART = WALK ? 1 : .825, WORK = [[0, 0], [.044, 1.7], [.100, 3.72], [.168, 5.5], [.202, 6.05], [.236, 6.75], [.270, 7.4], [.325, 7.4], [.440, 8.8], [.500, 9.22], [.530, 9.3], [.640, 9.9], [.785, 10.8], [.825, 10.8], [.927, 12.2], [1, 12.2]].filter((w) => w[0] <= PART).map(([p, t]) => [p / PART, t]); set(el.build, 'short', !WALK);
 const work = (p) => { let i = 0; while (i < WORK.length - 2 && p > WORK[i + 1][0]) i++; const [a, b] = [WORK[i], WORK[i + 1]]; return a[1] + (b[1] - a[1]) * clamp((p - a[0]) / (b[0] - a[0])); };
-async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=8dc44708'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
+async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=6c240fad'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
 const roll = (on) => { const v = scenes?.films.hall?.vid; if (v && on !== !v.paused) on ? v.play().catch(() => {}) : v.pause(); }; // the plant footage runs only while it can be seen
 function build(now, dt) {
   const b = box.build, sy = scrollY, step = sy - site.sy, p = clamp((sy - b.top) / (b.h - vh)); site.sy = sy; const c = p * PART, to = !calm ? work(p) : c > .86 ? 12.2 : c > .70 ? 10.8 : c > .56 ? 9.9 : c > .38 ? 9.24 : (site.pick ?? 5) > 4 ? 7.4 : WORK[site.pick + 1][1] - .03;
