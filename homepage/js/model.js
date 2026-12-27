@@ -1,8 +1,8 @@
 // The AutoFactory production line, modeled in code. Units are meters, y is up, the press runs along x.
-import { DETAIL, Part, solid, loft, circleX, rrectX, cyl, box, sheet, add, sub, mul, dot, cross, unit, len, lerp, lerp3, clamp, smooth, I, move, basis, rotX, mm } from './engine.js?v=4c53e98a';
+import { DETAIL, Part, solid, loft, circleX, rrectX, cyl, box, sheet, add, sub, mul, dot, cross, unit, len, lerp, lerp3, clamp, smooth, I, move, basis, rotX, mm } from './engine.js?v=c5ea0a8f';
 
 import { WORD, CELL } from './word.js?v=ffe9f927';
-import { SHAPES } from './products.js?v=81f645e2';
+import { SHAPES } from './products.js?v=d0ef2948';
 
 export const YA = 2.05;                                  // height of the press axis
 const W = 0, GREY = 1, DARK = 2, COBALT = 3, STEEL = 4, BLACK = 5, SKY = 6, PLASTIC = 7, LIGHT = 8;
@@ -12,7 +12,7 @@ const TAU = Math.PI * 2, polar = (x, r, a) => [x, r * Math.cos(a), r * Math.sin(
 /* The Forge mark: one bar, one peak, equal strokes, every edge parallel. 68 x 54 units, y down. */
 export const FORGE = { bar: [[0, 49], [27, 0], [41, 0], [14, 49]], peak: [[19, 49], [43.5, 4.55], [68, 49], [54, 49], [43.5, 29.95], [33, 49]] };
 const forgePolys = (s, f) => [FORGE.bar, [[19, 49], [43.5, 4.55], [43.5, 29.95], [33, 49]], [[43.5, 4.55], [68, 49], [54, 49], [43.5, 29.95]]].map((q) => q.map(([x, y]) => f((x - 34) * s, (24.5 - y) * s)));
-function forge(P, s, f, n, mat = LIGHT) { P.join(sheet(forgePolys(s, f), mat).flat()); return P; }
+export function forge(P, s, f, n, mat = LIGHT) { P.join(sheet(forgePolys(s, f), mat).flat()); return P; }
 
 // the name, painted on a flat face: f maps (along, up) in meters to a point, n is the way it faces
 export const wordWidth = (cap, W = WORD) => W.w / 100 * cap;
@@ -227,15 +227,15 @@ function standingMark(depth = .62, u = 1 / 15) { // the Forge mark as two pieces
 }
 const quad3 = (T, a, b, c, d) => T.push(...a, ...b, ...c, ...a, ...c, ...d);
 function outline(lines) { const P = new Part(); for (const l of lines) { const p = []; for (let i = 0; i < l.length; i += 2) p.push([l[i] / 1000, .001, l[i + 1] / 1000]); P.ink(p, [0, 1, 0], false, 1); } return P; }
-function arcs(from, to) { // each one rises off a factory and comes down at a store; the pen runs along its length
-  const P = new Part(); for (const b of to) { const d = Math.hypot(b[0] - from[0], b[1] - from[1]), n = 32, p = (t) => [lerp(from[0], b[0], t), lerp(.06, .004, t) + Math.sin(t * Math.PI) * d * .30, lerp(from[1], b[1], t)]; P.ink(Array.from({ length: n + 1 }, (_, i) => p(i / n)), [0, 1, 0], false, 1); } for (let i = 13; i < P.e.length; i += 16) P.e[i] = 0; return P;
+function arcs(from, to, wide) { // each one rises off a factory and comes down at a store; the pen runs along its length
+  const P = new Part(); for (const b of to) { const d = Math.hypot(b[0] - from[0], b[1] - from[1]), n = 32, wall = Math.min(.5, wide / d), a = [lerp(from[0], b[0], wall), lerp(from[1], b[1], wall)], p = (t) => [lerp(a[0], b[0], t), lerp(.05, .004, t) + Math.sin(t * Math.PI) * d * .34, lerp(a[1], b[1], t)]; P.ink(Array.from({ length: n + 1 }, (_, i) => p(i / n)), [0, 1, 0], false, 1); } for (let i = 13; i < P.e.length; i += 16) P.e[i] = 0; return P;
 }
 function stores(to) { const P = new Part(); for (const b of to) for (const r of [.030, .012]) P.ink(Array.from({ length: 16 }, (_, i) => [b[0] + r * Math.cos(i / 16 * TAU), .003, b[1] + r * Math.sin(i / 16 * TAU)]), [0, 1, 0], true, 1); for (let i = 13; i < P.e.length; i += 16) P.e[i] = 0; return P; }
 const KEY = [0, 6, 14, 29, 17, 5, 15, 27, 26, 34, 36, 42, 44, 12]; // a handful of illustrative places, spread from coast to coast
 export function buildMap(D, us) {
   const sites = KEY.map((i) => [us.PLANTS[i * 2] / 1000, us.PLANTS[i * 2 + 1] / 1000]), dots = us.DOTS.map((v) => v / 1000), hubs = [0, 4, 7, 2, 10, 5, 12, 8];
   const near = (h) => { const [x, z] = sites[h], out = []; for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + h * .7, r = .42 + .62 * ((i * 7 + h * 3) % 11) / 11, tx = x + r * Math.cos(a), tz = z + r * Math.sin(a); let best = 1, at = null; for (let k = 0; k < dots.length; k += 2) { const d = Math.hypot(dots[k] - tx, dots[k + 1] - tz); if (d < best) { best = d; at = [dots[k], dots[k + 1]]; } } if (best < .11 && !out.some((o) => Math.hypot(o[0] - at[0], o[1] - at[1]) < .16)) out.push(at); } return out; };
-  return { hubs: hubs.map((h) => { const to = near(h); return { at: sites[h], order: h, arcs: D.upload(arcs(sites[h], to)), stores: D.upload(stores(to)) }; }), dots: D.uploadDots(dots), borders: D.upload(outline(us.BORDERS)), coast: D.upload(outline(us.COAST)), plants: [0, 1, 2].map((k) => D.upload(plant(k))), sites, mark: D.upload(standingMark()) };
+  return { hubs: hubs.map((h) => { const to = near(h); return { at: sites[h], order: h, arcs: D.upload(arcs(sites[h], to, h ? .24 : .31)), stores: D.upload(stores(to)) }; }), dots: D.uploadDots(dots), borders: D.upload(outline(us.BORDERS)), coast: D.upload(outline(us.COAST)), plants: [0, 1, 2].map((k) => D.upload(plant(k))), sites, mark: D.upload(standingMark()) };
 }
 
 /* ---------- build once, then pose every frame ---------- */

@@ -1,9 +1,10 @@
 // What each section of the page draws, and where the camera stands.
-import { Drafter, I, move, mm, rotY, lerp, lerp3, clamp, smooth, unit, add } from './engine.js?v=4c53e98a';
-import { buildLine, buildMap, poseLine, poseMold, poseInspect, FLAW, PALETTE, YA, BELT, GATE, EYE, APART, CLOSED, OPEN, partFrame } from './model.js?v=4092c550';
+import { Drafter, I, move, mm, rotY, lerp, lerp3, clamp, smooth, unit, add } from './engine.js?v=c5ea0a8f';
+import { buildLine, buildMap, poseLine, poseMold, poseInspect, FLAW, PALETTE, YA, BELT, GATE, EYE, APART, CLOSED, OPEN, partFrame } from './model.js?v=92ed5779';
 import * as US from './us.js?v=3249f3fa';
-import { buildProducts, PRODUCTS, SIZE } from './products.js?v=81f645e2';
-import { Mill, MILL } from './mill.js?v=cb87da90';
+import { buildProducts, PRODUCTS, SIZE } from './products.js?v=d0ef2948';
+import { Mill, MILL } from './mill.js?v=3d10b6fe';
+import { buildRelief, TOP, DEPOT } from './relief.js?v=0d7a69c2';
 
 const COBALT = [16 / 255, 68 / 255, 208 / 255], WHITE = [1, 1, 1], PAPER = [.945, .961, .98], SKY = [.57, .90, 1];
 const DARK = { paper: COBALT, lift: [.15, .37, .93], ink: WHITE, inkSolid: [.72, .82, 1], alpha: .92, alphaSolid: .5, hidden: .16, shadow: [.05, .235, .745], scan: WHITE, pal: PALETTE.map((c, i) => i === 7 ? [.97, .98, 1] : c) };
@@ -34,7 +35,7 @@ const LINE = [cam(-1, -.55, .34, .30, [2.3, 1.05, .6], 13.2, 5.4, .46), cam(.10,
   cam(4.96, 5.86, .62, .30, [2.40, 1.52, 2.2], 2.3, 1.95, .50), cam(6.14, 6.86, .56, .19, [.35, 1.85, .2], 5.8, 3.0), cam(7.14, 8, .56, .32, [2.40, 1.50, 2.2], 2.2, 1.88, .50)];
 const SWEEP = [[-1, -8], [.06, -8], [.62, -.05], [1.05, 0], [1.6, 1.05], [2.05, 1.1], [2.6, 3.25], [3.05, 3.3], [3.7, 13], [4.15, 13], [4.75, -8], [9, -8]];
 const LENS = [[[4.2, 0], [4.8, 1], [9, 1]], [[5.9, 2.25], [6.5, -.55], [6.9, -.55], [7.4, 2.25]], [[5.9, 2.2], [6.5, 0], [6.9, 0], [7.4, 2.2]], [[5.9, 1.02], [6.5, 2.15], [6.9, 2.15], [7.4, 1.02]]];
-const NET = [cam(-1, 0, .10, 1.18, [0, 0, 0], 10.6, 6.7, .50), cam(.45, .62, -.10, .80, [0, 0, .1], 10.2, 5.3, .50), cam(1.05, 2, -.28, .60, [.2, 0, .3], 9.4, 4.5, .50)];
+const NET = [cam(-1, -.1, .20, .84, [0, 0, .10], 10.4, 5.6, .50), cam(.42, .55, -.04, .66, [0, 0, .14], 10.0, 4.9, .50), cam(1.0, 2, -.27, .53, [.12, 0, .20], 9.5, 4.7, .50)];
 
 const SOFT = [.12, .07, .09, .08]; // how far each edge takes to melt into the paper
 
@@ -95,14 +96,18 @@ export class Scenes {
     this.D.film(src, { lay: smooth(.02, .15, p), real: smooth(.31, .47, p), paper: COBALT, ink: WHITE, tint: COBALT, zoom: 1.012, at: [slim ? .4925 : .5, .56], pen: 1, z: run(smooth(.63, .95, p)), next: this.films.next, z2: run(smooth(1.08, 1.46, p)), near: 1 + .10 * smooth(1.1, 2.1, p), lift: .62 * smooth(1.16, 1.66, p), sway: [o.look[0] * .008, -o.look[1] * .006], ptr: o.lens?.(smooth(.44, .52, p) * (1 - smooth(.62, .69, p))), time: o.T, width: this.D.w < 700 ? 1 : 1.2 });
   }
 
+  relief() { return this.R ||= buildRelief(this.D); }
+  // The country comes up out of the floor, state by state, from Ohio to both coasts. Where a tile has settled an AutoFactory is built on it, and its products go out from there.
   net(p, area, o) {
-    const { D, M } = this, T = o.T, k = track(NET, p), slim = D.w / D.h < 1 ? 1.16 : 1, v = { ...BASE, ...DARK, ...stand({ ...k, span: k.span * slim }, area, D, o.look, [.12, .08]), fog: [60, 90], width: 1 }, out = 1 - smooth(1.15, 1.75, p), sky = [0, area[1] - .02, 1, 1], melt = [.1, .1, .1, .1]; D.begin(v); D.window(sky, melt);
-    const up = M.sites.map((s, i) => ez((p - .06 - i * .030) / .12)); // from Ohio outward
-    if (p > .02 && (!this.pulses.length || T - this.pulses[0][2] > 1.7 || T < this.pulses[0][2])) { const n = this.beat = (this.beat ?? -1) + 1, ok = M.hubs.filter((h) => up[h.order] > .9), h = ok[n % Math.max(1, ok.length)] || M.hubs[0]; this.pulses.unshift([h.at[0], h.at[1], T, 1, h]); this.pulses.length = Math.min(this.pulses.length, 4); }
-    D.dots(M.dots, I(), { ink: WHITE, alpha: .95 * out, size: .0052 * v.far, time: T, hubs: this.pulses.map((h) => h.slice(0, 4)), appear: .15 + smooth(-.7, .1, p) * 2 });
-    const items = [{ g: M.borders, m: I(), faces: false, hidden: 0, alpha: .28 * out }, { g: M.coast, m: I(), faces: false, hidden: 0, alpha: .8 * out, draw: smooth(-.8, .05, p) }];
-    M.sites.forEach((s, i) => { if (up[i] <= 0) return; let hit = 0; for (const h of this.pulses) { const r = (T - h[2]) * 1.35, d = Math.hypot(h[0] - s[0], h[1] - s[1]); hit = Math.max(hit, smooth(-.25, 0, r - d) * Math.exp(-Math.max(0, r - d) * 1.1) * Math.exp(-r * .16)); } const m = move(s[0], 0, s[1]); m[0] = m[10] = 1.35; m[5] = Math.max(.02, up[i]) * 1.45; items.push({ g: M.plants[i % 3], m, solid: clamp(hit * 1.25), hidden: 0, alpha: out, fade: 1 - out, draw: clamp(up[i] * 1.2) }); });
-    D.draw(items); const all = smooth(.42, .60, p) * out; if (all > 0) { const gone = (t) => 1 - smooth(3.4, 5.4, t); D.xray(this.pulses.flatMap((h) => { const t = T - h[2]; return [{ g: h[4].arcs, m: I(), draw: clamp(t / 1.15) * 1.02, alpha: all * .95 * gone(t) }, { g: h[4].stores, m: I(), alpha: all * smooth(.75, 1.25, t) * gone(t) }]; }), WHITE, 1.4); } D.veil(sky, melt, COBALT);
+    const { D, M } = this, R = this.relief(), T = o.T, k = track(NET, p), tall = D.w / D.h < 1, v = { ...BASE, ...DARK, ...stand({ ...k, yaw: k.yaw * (tall ? .6 : 1) + Math.sin(T * .21) * .035, pitch: k.pitch + (tall ? .24 : 0), span: k.span * (tall ? 1.04 : 1), tall: tall ? 6.4 : k.tall }, area, D, o.look, [.12, .08]), fog: [60, 90], width: 1.1, gloss: 1.02, inkSolid: COBALT, alphaSolid: .80, studio: { at: [0, 0, 0], r: 5.5, floor: true, shade: [.030, .150, .520] } }, sky = [0, area[1] - .02, 1, 1], melt = [.1, .1, .1, .1]; D.begin(v); D.window(sky, melt);
+    this.land = o.cut ? 99 : p < -.95 ? 0 : p > -.42 ? (this.land || 0) + (o.dt || 0) : this.land || 0; const L = this.land, [hx, hz] = M.sites[0], far = (x, z) => Math.hypot(x - hx, z - hz) * .21, items = [], pop = (u) => 1 + 2.5 * (u - 1) ** 3 + 1.5 * (u - 1) ** 2;
+    if (L > 3.2) items.push({ g: R.slab, m: I(), solid: 1, hidden: 0 }); else for (const t of R.tiles) { const u = clamp((L - far(...t.at)) / .75); if (u > 0) { const low = lerp(.0006, -.35, smooth(.5, 1, u)); items.push({ g: t.g, m: move(0, (pop(u) - 1) * (t.h + .02), 0), solid: 1, hidden: 0, band: [low, 99] }); } }
+    const up = M.sites.map((s) => clamp((L - far(...s) - .65) / .65));
+    M.sites.forEach((s, i) => { const u = up[i]; if (u <= 0) return; const big = i ? 1 : 1.3, m = move(s[0], TOP - .004, s[1]); m[0] = m[5] = m[10] = big; const tall = DEPOT.h * big, lead = tall * .4, y = TOP + smooth(0, 1, u) * (tall + lead); items.push({ g: R.depots[i % 3], m, solid: 1, hidden: 0, band: u < 1 ? [0, Math.max(TOP + .0004, y - lead)] : null, wire: u < 1 ? [0, y] : null, lead: u < 1 ? lead : 0 }); });
+    D.draw(items);
+    if (p > -.2 && L > 1.5 && (!this.pulses.length || T - this.pulses[0][2] > 1.7 || T < this.pulses[0][2])) { const n = this.beat = (this.beat ?? -1) + 1, ok = M.hubs.filter((h) => up[h.order] >= 1), h = ok[n % Math.max(1, ok.length)] || M.hubs[0]; this.pulses.unshift([h.at[0], h.at[1], T - (o.cut && !this.pulses.length ? 1.9 : 0), 1, h]); this.pulses.length = Math.min(this.pulses.length, 4); }
+    D.dots(M.dots, move(0, TOP + .002, 0), { ink: COBALT, alpha: D.w < 560 ? .40 : .62, size: (D.w < 560 ? .0050 : .0056) * v.far, time: T, hubs: this.pulses.map((h) => h.slice(0, 4)), appear: (L - .75) * .44, deep: true });
+    const all = smooth(1.9, 2.6, L); if (all > 0) { const gone = (t) => 1 - smooth(3.4, 5.4, t), m = move(0, TOP + .004, 0); D.xray(this.pulses.flatMap((h) => { const t = T - h[2]; return [{ g: h[4].arcs, m, depth: true, draw: clamp(t / 1.15) * 1.02, alpha: all * .95 * gone(t) }, { g: h[4].stores, m, depth: true, alpha: all * smooth(.75, 1.25, t) * gone(t) }]; }), COBALT, 1.5); } D.veil(sky, melt, COBALT);
   }
 
   // Toolmaking. t runs on by itself while the section can be seen.

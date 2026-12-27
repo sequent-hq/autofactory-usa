@@ -210,7 +210,7 @@ void main(){
   vec3 pc=mix(uPaper,uLift,.10+.55*pow(1.-nv,2.)+.18*max(N.y,0.)), c=pc;
   if(s>.001){ vec2 mt=MAT[vM], L=uMirror>0.?vec2(.82,.9):lamps(vW,N,${FINE ? 'far' : 'vA'},true); c=film(lit(L,N,V,uTone[vM],mt.x,mt.y)*(vM==8?1.18:uGloss)); if(vM==8) c=mix(uPal[vM],c,.55); }
   o=vec4(mix(pc,c,s),1.); o.rgb=mix(o.rgb,vec3(1.),edge);
-  if(uBand.y>0.){ float d=uBand.y-vW.y, e=uBand.x>0.?vW.y-uBand.x:9.; o.rgb=mix(o.rgb,vec3(.57,.90,1.),max(.85*exp(-d*26.),.9*exp(-e*22.))); o.rgb=mix(o.rgb,vec3(1.),exp(-d*d*2.2e4)); } // fresh off the light, or about to go
+  if(uBand.y>0.){ float d=uBand.y-vW.y, e=uBand.x!=0.?vW.y-uBand.x:9.; o.rgb=mix(o.rgb,vec3(.57,.90,1.),max(.85*exp(-d*26.),.9*exp(-e*22.))); o.rgb=mix(o.rgb,vec3(1.),exp(-d*d*2.2e4)); } // fresh off the light, or about to go
   o.rgb=mix(scan(o.rgb,vW),uPaper,max(f,uFade));
 }`;
 // Plain paper faces: worked out at the corners, so they cost next to nothing.
@@ -530,8 +530,8 @@ export class Drafter {
     gl.uniform3f(F.uGo, ...go); gl.uniform2f(F.uNv, ...N); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.nextT || t); gl.activeTexture(gl.TEXTURE0);
     gl.bindVertexArray(this.empty ||= gl.createVertexArray()); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gl.enable(gl.DEPTH_TEST); return true;
   }
-  dots(g, m, { ink, alpha, size, time, hubs, appear }) {
+  dots(g, m, { ink, alpha, size, time, hubs, appear, deep }) { // deep: things standing in front hide them
     const gl = this.gl, D = this.dot.u; gl.useProgram(this.dot.p); gl.uniformMatrix4fv(D.VP, false, this.VP); gl.uniformMatrix4fv(D.M, false, m); gl.uniform3fv(D.uInk, ink); gl.uniform1f(D.uAlpha, alpha); gl.uniform1f(D.uS, size * this.H); gl.uniform1f(D.uT, time); gl.uniform1f(D.uIn, appear); const h = new Float32Array(56); hubs.slice(0, 14).forEach((q, i) => h.set(q, i * 4)); gl.uniform4fv(D.uHub, h);
-    gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(g.v); gl.drawArrays(gl.POINTS, 0, g.n); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+    gl.enable(gl.BLEND); if (deep) { gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.depthFunc(gl.LEQUAL); } else gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(g.v); gl.drawArrays(gl.POINTS, 0, g.n); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
 }

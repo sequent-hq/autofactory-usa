@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js?v=96f1053e';
-import { clamp, smooth } from './engine.js?v=4c53e98a';
+import { Scenes, TAGS } from './scenes.js?v=242e149e';
+import { clamp, smooth } from './engine.js?v=c5ea0a8f';
 import { Score, mixFor } from './score.js?v=d9d1191c';
-import { MILL } from './mill.js?v=cb87da90';
+import { MILL } from './mill.js?v=3d10b6fe';
 import { reel, steady } from './film.js?v=b755dea9';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -28,6 +28,7 @@ function measure() {
   const slim = innerWidth < 821 || innerWidth <= innerHeight, bar = el.header.offsetHeight / H; el.slim = slim;
   if (slim) { const r = Math.max(...goods.map((n) => $('button', n).getBoundingClientRect().right)) / W; area.products = [Math.max(area.products[0], r + .02), Math.max(area.products[1], ask.b + .02), area.products[2], area.products[3]]; } else area.products[0] = Math.max(area.products[0], shelf.r - .03);
   area.factory[1] = Math.max(area.factory[1], title.b + .078); if (list.l > .5) area.factory[2] = Math.min(area.factory[2], list.l - .095); else area.factory[3] = Math.min(area.factory[3], list.t - .03); if (text.r < .62) area.ai[0] = Math.max(area.ai[0], text.r + .105); else { area.ai[1] = Math.max(area.ai[1], bar + .02); area.ai[3] = Math.min(area.ai[3], text.t - .02); } const facts_ = rel('.facts-line'), list_ = rel('.stages'); el.hem = text.r < .62 ? 1 : text.t - .072; site.room = slim ? [facts_.b + .02, list_.t - .01] : null;
+  if (!slim) { const t = $('#net-title').getBoundingClientRect(), q = $('.pin', el.network).getBoundingClientRect(); area.network[1] = Math.max(area.network[1], (t.bottom - q.top) / H - .02); } // the map stands below its headline, however short the window
   halo(); if (scenes) fit(W, H);
 }
 // a soft patch of paper behind every line of the opening words
@@ -131,7 +132,7 @@ function frame(now) {
   const pin = (k, e = k) => Math.max(0, box[k].top - sy) + Math.min(0, box[e].end - sy - vh), ride = (k, a, e) => { const d = pin(k, e) / D.h; return d ? [a[0], a[1] + d, a[2], a[3] + d] : a; }; // a drawing arrives together with its words, and leaves with them
   let marks = null, spot = null; show('home', 'home', () => { marks = scenes.hero(clamp(h), area.home, o); });
   show('products', 'products', () => scenes.product(pile, shelf.spin, ride('products', area.products), { ...o, dt: pass, cut: quick() }));
-  show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', el.slim ? area.network : area.network.map((v, i) => { const u = smooth(.05, .8, n); return v * u + [.47, .17, .985, .95][i] * (1 - u); })), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
+  show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', el.slim ? area.network : area.network.map((v, i) => { const u = smooth(.05, .8, n); return v * u + [.47, .23, .985, .97][i] * (1 - u); })), { ...o, dt: pass, cut: quick() })); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
   // a label sits inside its screen, which scrolls; the drawing is measured from the top of the window
   tags.forEach((g, i) => { const p = marks?.[i]; if (p) { const Y = p[1] - pin('home'), [, , want, kind] = TAGS[i], low = kind.includes('under'), room = low ? vh - Y - 32 : Y - el.header.offsetHeight - (kind.includes('wide') ? 32 : 52), drop = Math.round(clamp(want * Math.min(1, vh / 800), 10, Math.max(10, room))); if (g.drop !== drop) g.style.setProperty('--drop', (g.drop = drop) + 'px'); g.style.transform = `translate(${p[0].toFixed(1)}px,${Y.toFixed(1)}px)`; } set(g, 'on', !!p); });
   const found = !!spot && (d > 4.75 && d < 5.95 || d > 7.18); if (spot) { el.focus.style.transform = `translate(${spot[0].toFixed(1)}px,${(spot[1] - pin('ai')).toFixed(1)}px)`; el.focus.style.setProperty('--s', Math.max(46, spot[2]).toFixed(1) + 'px'); } set(el.focus, 'on', found);
@@ -166,7 +167,7 @@ const site = { R: null, asked: false, step: -1, n: -1, q: 1, try: trier(.3, .7),
 // Without the link to the walkthrough (#walk-link) on the page, the story ends when the lights go out, and the section is that much shorter.
 const WALK = !!$('#walk-link'), PART = WALK ? 1 : .825, WORK = [[0, 0], [.044, 1.7], [.100, 3.72], [.168, 5.5], [.202, 6.05], [.236, 6.75], [.270, 7.4], [.325, 7.4], [.440, 8.8], [.500, 9.22], [.530, 9.3], [.640, 9.9], [.785, 10.8], [.825, 10.8], [.927, 12.2], [1, 12.2]].filter((w) => w[0] <= PART).map(([p, t]) => [p / PART, t]); set(el.build, 'short', !WALK);
 const work = (p) => { let i = 0; while (i < WORK.length - 2 && p > WORK[i + 1][0]) i++; const [a, b] = [WORK[i], WORK[i + 1]]; return a[1] + (b[1] - a[1]) * clamp((p - a[0]) / (b[0] - a[0])); };
-async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=3b8a9266'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
+async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=1de09f92'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
 const roll = (on) => { const v = scenes?.films.hall?.vid; if (v && on !== !v.paused) on ? v.play().catch(() => {}) : v.pause(); }; // the plant footage runs only while it can be seen
 function build(now, dt) {
   const b = box.build, sy = scrollY, step = sy - site.sy, p = clamp((sy - b.top) / (b.h - vh)); site.sy = sy; const c = p * PART, to = !calm ? work(p) : c > .86 ? 12.2 : c > .70 ? 10.8 : c > .56 ? 9.9 : c > .38 ? 9.24 : (site.pick ?? 5) > 4 ? 7.4 : WORK[site.pick + 1][1] - .03;
@@ -223,7 +224,7 @@ $('#copy').addEventListener('click', async (e) => { const b = e.currentTarget; t
 function start() {
   try { scenes = new Scenes(canvas, density(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight) < 1.6); born = performance.now(); } catch (e) { root.classList.add('no-gl'); for (const [k, id] of [['hero', 'home'], ['goods', 'products'], ['line', 'factory'], ['inspect', 'ai'], ['network', 'network'], ['tool', 'people'], ['mark', 'connection']]) { const i = Object.assign(new Image(), { src: `media/still-${k}.jpg`, alt: '', className: 'fallback', loading: 'lazy' }); ($('.pin', el[id]) || el[id]).prepend(i); } $$('.tag,.focus').forEach((n) => n.remove()); }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); scenes = null; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
-  measure(); y = scrollY; if (scenes && !test) (globalThis.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { scenes?.stock(); setTimeout(() => scenes?.bench(), 600); }, { timeout: 4000 }); if (scenes) new IntersectionObserver((e, me) => { if (e.some((x) => x.isIntersecting)) { me.disconnect(); footage(); } }, { rootMargin: '160% 0px' }).observe(el.build);
+  measure(); y = scrollY; if (scenes && !test) (globalThis.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { scenes?.stock(); setTimeout(() => scenes?.bench(), 600); setTimeout(() => scenes?.relief(), 1400); }, { timeout: 4000 }); if (scenes) new IntersectionObserver((e, me) => { if (e.some((x) => x.isIntersecting)) { me.disconnect(); footage(); } }, { rootMargin: '160% 0px' }).observe(el.build);
   new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure); if (test) test({ frame, scenes, site, WORK, SHELF, measure, score, mixFor, set(o) { if ('T' in o) T = o.T; if ('intro' in o) intro = o.intro; if ('mouse' in o) { Object.assign(mouse, o.mouse); } if ('turn' in o) { turn[0] = turnTo[0] = o.turn; } if ('bench' in o) bench = o.bench; }, box, footage }); else requestAnimationFrame(loop);
 }
 requestAnimationFrame(() => setTimeout(start));

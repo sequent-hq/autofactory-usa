@@ -1,5 +1,5 @@
 // What an AutoFactory can make: eight plain products and something new, drawn live. Each stands on the ground and is about 0.6 m wide.
-import { Part, loft, cyl, box, rrectX, solid, lerp, add, sub, mul, dot, cross, unit, DETAIL } from './engine.js?v=4c53e98a';
+import { Part, loft, cyl, box, rrectX, solid, lerp, add, sub, mul, dot, cross, unit, DETAIL } from './engine.js?v=c5ea0a8f';
 import { Fresh } from './fresh.js?v=98588f67';
 
 const TAU = Math.PI * 2;
