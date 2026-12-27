@@ -29,7 +29,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0e2343">
 <link rel="preload" href="r1/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="r5-main.js"><link rel="modulepreload" href="r5-plant.js"><link rel="modulepreload" href="r5-shaders.js"><link rel="modulepreload" href="r5-motion.js"><link rel="modulepreload" href="r5-walk.js"><link rel="modulepreload" href="r5-gl.js"><link rel="modulepreload" href="r5-humanoid.js"><link rel="modulepreload" href="r5-nav.js"><link rel="modulepreload" href="r5-hud.js"><link rel="modulepreload" href="r5-sound.js"><link rel="modulepreload" href="r5-gyro.js"><link rel="modulepreload" href="r5-pace.js">
+<link rel="modulepreload" href="r6-main.js"><link rel="modulepreload" href="r6-plant.js"><link rel="modulepreload" href="r6-shaders.js"><link rel="modulepreload" href="r6-motion.js"><link rel="modulepreload" href="r6-walk.js"><link rel="modulepreload" href="r6-gl.js"><link rel="modulepreload" href="r6-humanoid.js"><link rel="modulepreload" href="r6-nav.js"><link rel="modulepreload" href="r6-hud.js"><link rel="modulepreload" href="r6-sound.js"><link rel="modulepreload" href="r6-gyro.js"><link rel="modulepreload" href="r6-pace.js">
 <style>
 @font-face { font-family: Geist; src: url(r1/Geist-Variable.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --cobalt: #1044d0; --navy: #0e2343; --sky: #91e5ff; --glass: #0a1a36b8; --line: #ffffff2e; --pad: clamp(14px, 2vw, 28px); --ease: cubic-bezier(.2, .9, .2, 1); color-scheme: dark; font: 450 15px/1.4 Geist, "Helvetica Neue", Arial, sans-serif; color: #fff; background: #0e2343; -webkit-text-size-adjust: 100%; }
@@ -95,6 +95,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   <p id="sub">Georgetown, Texas, in real time. Twenty-eight presses, two product lines and 14 docks, with robots making the rounds.</p>
   <div id="go"><div id="load" role="progressbar" aria-label="Loading"><div><i></i></div><span>Loading the plant</span></div><button class="btn fill" id="bWalk" hidden>Walk the floor</button><button class="btn open" id="bTour" hidden>Take the tour</button></div>
 </div>
-<script type="module" src="r5-main.js" onerror="try{var n=+sessionStorage.getItem('af-try')||0;if(n<3){sessionStorage.setItem('af-try',n+1);setTimeout(function(){location.reload()},900*(n+1))}else document.querySelector('#load span').textContent='The plant did not load. Check the connection and reload the page.'}catch(e){}"></script>
+<script type="module" src="r6-main.js" onerror="try{var n=+sessionStorage.getItem('af-try')||0;if(n<3){sessionStorage.setItem('af-try',n+1);setTimeout(function(){location.reload()},900*(n+1))}else document.querySelector('#load span').textContent='The plant did not load. Check the connection and reload the page.'}catch(e){}"></script>
 </body>
 </html>
