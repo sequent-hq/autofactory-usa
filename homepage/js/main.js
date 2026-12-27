@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js?v=799aa838';
+import { Scenes, TAGS } from './scenes.js?v=4ed51fe8';
 import { clamp, smooth } from './engine.js?v=51237316';
 import { Score, mixFor } from './score.js?v=d9d1191c';
-import { MILL } from './mill.js?v=72df6ee0';
+import { MILL } from './mill.js?v=424384eb';
 import { reel, steady } from './film.js?v=b755dea9';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -20,6 +20,8 @@ function measure() {
   vh = el.home.querySelector('.pin').clientHeight || innerHeight;
   for (const k of ['home', 'products', 'factory', 'ai', 'results', 'build', 'proof', 'network', 'people', 'connection']) { const r = el[k].getBoundingClientRect(); box[k] = { top: r.top + scrollY, h: r.height, end: r.top + scrollY + r.height }; }
   const H = canvas.clientHeight || innerHeight, W = canvas.clientWidth || innerWidth;
+  // the list of products keeps its distance from the words above it, whatever the window
+  const wares = $('.goods'); wares.style.setProperty('--fit', 1); { const s = wares.getBoundingClientRect(), short = Math.max(20, vh * .036) - (s.top - $('.ask').getBoundingClientRect().bottom); if (short > 0) wares.style.setProperty('--fit', Math.max(.5, 1 - short / s.height).toFixed(3)); }
   for (const k of ['home', 'products', 'factory', 'ai', 'network', 'people', 'connection']) { const v = $('.view', el[k]), r = v.getBoundingClientRect(), p = v.parentElement.getBoundingClientRect(); area[k] = [(r.left - p.left) / W, (r.top - p.top) / H, (r.right - p.left) / W, (r.bottom - p.top) / H]; }
   // keep the drawing clear of the words, wherever they end up
   const rel = (s) => { const r = $(s).getBoundingClientRect(), p = $(s).closest('.pin').getBoundingClientRect(); return { l: (r.left - p.left) / W, t: (r.top - p.top) / H, r: (r.right - p.left) / W, b: (r.bottom - p.top) / H }; }, title = rel('.line-title'), list = rel('.steps'), text = rel('.ai'), ask = rel('.ask'), shelf = rel('.goods');
@@ -124,7 +126,7 @@ function frame(now) {
   show('products', 'products', () => scenes.product(near, shelf.spin, ride('products', area.products), o));
   show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', el.slim ? area.network : area.network.map((v, i) => { const u = smooth(.05, .8, n); return v * u + [.47, .17, .985, .95][i] * (1 - u); })), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
   // a label sits inside its screen, which scrolls; the drawing is measured from the top of the window
-  tags.forEach((g, i) => { const p = marks?.[i]; if (p) g.style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] - pin('home')).toFixed(1)}px)`; set(g, 'on', !!p); });
+  tags.forEach((g, i) => { const p = marks?.[i]; if (p) { const Y = p[1] - pin('home'), [, , want, kind] = TAGS[i], low = kind.includes('under'), room = low ? vh - Y - 32 : Y - el.header.offsetHeight - (kind.includes('wide') ? 32 : 52), drop = Math.round(clamp(want * Math.min(1, vh / 800), 10, Math.max(10, room))); if (g.drop !== drop) g.style.setProperty('--drop', (g.drop = drop) + 'px'); g.style.transform = `translate(${p[0].toFixed(1)}px,${Y.toFixed(1)}px)`; } set(g, 'on', !!p); });
   const found = !!spot && (d > 4.75 && d < 5.95 || d > 7.18); if (spot) { el.focus.style.transform = `translate(${spot[0].toFixed(1)}px,${(spot[1] - pin('ai')).toFixed(1)}px)`; el.focus.style.setProperty('--s', Math.max(46, spot[2]).toFixed(1) + 'px'); } set(el.focus, 'on', found);
 }
 function loop(now) {
@@ -169,9 +171,9 @@ function build(now, dt) {
   const t = site.t, s = t > 6.72 ? 5 : clamp(WORK.findIndex((w) => t < w[1]) - 1, 0, 4), done = t > 6.9; if (s !== site.step) { site.step = s; stages.forEach((n, i) => { set(n, 'on', i === s); $('button', n).setAttribute('aria-pressed', i === s); }); } set(el.build, 'done', done); set(facts, 'on', done); set(el.build, 'dive', t > 7.52); set(el.build, 'in', t > 8.55); roll(!paused && t > 7.6);
   if (!site.R) return; const n = site.count(t); if (n !== site.n) { site.n = n; landed.textContent = n; set(stages[2], 'count', n > 0); }
   const veil = 1 - smooth(8.62, 8.80, t); if (veil !== site.veil) { site.veil = veil; site.R.canvas.style.opacity = veil < 1 ? veil.toFixed(3) : ''; } if (!veil) { site.at = 0; return; }
-  const wide = innerWidth > innerHeight * 1.12, id = [t.toFixed(3), mouse.lx.toFixed(3), mouse.ly.toFixed(3), innerWidth, innerHeight, site.budget].join(); if (paused && id === site.last) return; site.last = id; const seen = now - (site.at || 0) < 250;
+  const wide = innerWidth > innerHeight * 1.12, tight = clamp((1.80 - innerWidth / innerHeight) / .6), id = [t.toFixed(3), mouse.lx.toFixed(3), mouse.ly.toFixed(3), innerWidth, innerHeight, site.budget].join(); if (paused && id === site.last) return; site.last = id; const seen = now - (site.at || 0) < 250;
   if (site.at && seen && !paused) site.budget = 3.8e6 * (site.q = site.try(site.q, now - site.at, 23, now)); site.at = now;
-  if (site.R.draw(Math.min(t, 7.4), T, { pointer: calm ? [0, 0] : [mouse.lx, mouse.ly], shift: wide ? [.27, -.10] : [0, site.room ? 1.03 - site.room[0] - site.room[1] : -.05], zoom: wide ? 1.36 : site.room ? Math.min(1.35, Math.max(.90, .56 * innerWidth / innerHeight / Math.max(.2, site.room[1] - site.room[0]))) : .90, budget: site.budget, dive: (t - 7.4) / 1.4 })) set(el.build, 'live', true);
+  if (site.R.draw(Math.min(t, 7.4), T, { pointer: calm ? [0, 0] : [mouse.lx, mouse.ly], shift: wide ? [.27 + .07 * tight, -.10 - .05 * tight] : [0, site.room ? 1.03 - site.room[0] - site.room[1] : -.05], zoom: wide ? 1.36 + .36 * tight : site.room ? Math.min(1.35, Math.max(.90, .56 * innerWidth / innerHeight / Math.max(.2, site.room[1] - site.room[0]))) : .90, budget: site.budget, dive: (t - 7.4) / 1.4 })) set(el.build, 'live', true);
 }
 stages.forEach((n, i) => $('button', n).addEventListener('click', () => { site.hold = 1; site.goal = i < 5 ? WORK[i + 1][1] - .03 : 7.4; site.pick = i; }));
 
