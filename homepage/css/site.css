@@ -278,7 +278,7 @@ h2 { font-weight: 470; font-size: clamp(2.7rem, min(5.3vw, 9.6vh), 7rem); line-h
 
 /* the network */
 #network { height: calc(100svh + 40svh); color: #fff; }
-#network .view { left: 25%; top: 20%; width: 74%; height: 76%; }
+#network .view { left: 28%; top: 27%; width: 71%; height: 73%; }
 .net { position: absolute; left: var(--pad); top: calc(var(--head) + clamp(20px, 6vh, 70px)); max-width: min(12.5em, 60vw); }
 .net + p { position: absolute; left: var(--pad); bottom: clamp(40px, 9vh, 96px); max-width: 21em; }
 
