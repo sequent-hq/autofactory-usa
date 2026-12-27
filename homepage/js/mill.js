@@ -1,6 +1,6 @@
 // Toolmaking, live: a cutter takes a bottle-shaped hollow out of a block of steel, pass by pass. The block starts as a drawing and turns to steel behind the cutter. Then the bottle lifts out of it, and the next drawing slides in.
-import { Part, loft, cyl, box, sheet, solid, circleX, rrectX, clamp, smooth, lerp, I, move, mm, rotX, rotY, add } from './engine.js';
-import { FORGE } from './model.js';
+import { Part, loft, cyl, box, sheet, solid, circleX, rrectX, clamp, smooth, lerp, I, move, mm, rotX, rotY, add } from './engine.js?v=aa48a3c0';
+import { FORGE } from './model.js?v=96cb3d5b';
 
 const TAU = Math.PI * 2, LOW = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, [LIGHT, GREY, DARK, COBALT, STEEL, , , PLASTIC] = [0, 1, 2, 3, 4, 5, 6, 7];
 const S = 2.05, X0 = -.60, TOP = .44, RX = [-.72, .74], RZ = .30, BLOCK = [1.84, .92], PITCH = .0245; // meters; the hollow lies along x in the top of the block

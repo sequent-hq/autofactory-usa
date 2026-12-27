@@ -1,7 +1,7 @@
 // The AutoFactory building, piece by piece: shapes, where each piece goes, when it goes up and how.
 // One plan for the page (live) and the film (rendered). Meters, y up, front of the building at +z. Time runs in bars, 0 to 8.
-import { Part, solid, circleX, clamp, mm, move, rotX, rotY } from './engine.js';
-import { WORD } from './word.js';
+import { Part, solid, circleX, clamp, mm, move, rotX, rotY } from './engine.js?v=aa48a3c0';
+import { WORD } from './word.js?v=ffe9f927';
 
 export const X = [-38, -19.6, -3.3, 3.3, 19.6, 38], BAYS = 7, BAY = 68 / BAYS, Z = Array.from({ length: BAYS + 1 }, (_, i) => -34 + i * BAY);
 export const MAST = 25, TOP = 10.2, ROOF = 11.6, WALL = 13, DOOR = [3.8, 6.4], LAST = 8;

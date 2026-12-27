@@ -1,9 +1,9 @@
 // What each section of the page draws, and where the camera stands.
-import { Drafter, I, move, mm, rotY, lerp, lerp3, clamp, smooth, unit, add } from './engine.js';
-import { buildLine, buildMap, poseLine, poseMold, poseInspect, FLAW, PALETTE, YA, BELT, GATE, EYE, APART, CLOSED, OPEN, partFrame } from './model.js';
-import * as US from './us.js';
-import { buildProducts, PRODUCTS, SIZE } from './products.js';
-import { Mill, MILL } from './mill.js';
+import { Drafter, I, move, mm, rotY, lerp, lerp3, clamp, smooth, unit, add } from './engine.js?v=aa48a3c0';
+import { buildLine, buildMap, poseLine, poseMold, poseInspect, FLAW, PALETTE, YA, BELT, GATE, EYE, APART, CLOSED, OPEN, partFrame } from './model.js?v=96cb3d5b';
+import * as US from './us.js?v=3249f3fa';
+import { buildProducts, PRODUCTS, SIZE } from './products.js?v=e121bb87';
+import { Mill, MILL } from './mill.js?v=3e5153c6';
 
 const COBALT = [16 / 255, 68 / 255, 208 / 255], WHITE = [1, 1, 1], PAPER = [.945, .961, .98], SKY = [.57, .90, 1];
 const DARK = { paper: COBALT, lift: [.15, .37, .93], ink: WHITE, inkSolid: [.72, .82, 1], alpha: .92, alphaSolid: .5, hidden: .16, shadow: [.05, .235, .745], scan: WHITE, pal: PALETTE.map((c, i) => i === 7 ? [.97, .98, 1] : c) };

@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js';
-import { clamp, smooth } from './engine.js';
-import { Score, mixFor } from './score.js';
-import { MILL } from './mill.js';
+import { Scenes, TAGS } from './scenes.js?v=ff803558';
+import { clamp, smooth } from './engine.js?v=aa48a3c0';
+import { Score, mixFor } from './score.js?v=d9d1191c';
+import { MILL } from './mill.js?v=3e5153c6';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -43,9 +43,10 @@ function judge(dt, now) {
   else pace[k] = tries[k](pace[k], dt, moving ? 22 : 36, now);
   if (pace.kind !== k) { pace.kind = k; pace.n = pace.sum = pace.avg = 0; } if (Math.abs(D.q - pace[k]) > .024 || pace[k] === 1 && D.q !== 1) D.quality(pace[k]);
 }
+const SHELF = 56 / 126; // the eight products we know share this much of the scroll, and something new has the rest to itself
 const at = { // section progress from the smoothed scroll position
   home: () => (y - box.home.top) / (box.home.h - vh),
-  goods() { const b = box.products, n = goods.length - 1, u = clamp((y - b.top) / (b.h - vh)); return y < b.top ? Math.max(-1, (y - b.top) / vh) : u < .74 ? u / .74 * n : n + (u - .74) / .26; }, // the last one stays longest
+  goods() { const b = box.products, n = goods.length - 1, u = clamp((y - b.top) / (b.h - vh)); return y < b.top ? Math.max(-1, (y - b.top) / vh) : u < SHELF ? u / SHELF * n : n + (u - SHELF) / (1 - SHELF); }, // the last one stays longest
   line() { const f = box.factory, a = box.ai, s = (f.h - vh) / 4, r = (a.h - vh) / 3; return y < f.top ? Math.max(-1, (y - f.top) / vh) : y < f.top + 4 * s ? (y - f.top) / s : y < a.top ? 4 + (y - a.top + vh) / vh : Math.min(8, 5 + (y - a.top) / r); },
   net: () => y < box.network.top ? (y - box.network.top) / vh : y < box.network.end - vh ? (y - box.network.top) / (box.network.h - vh) : 1 + (y - box.network.end + vh) / vh,
   mark: () => (y - box.connection.top) / vh
@@ -99,8 +100,8 @@ tabs.forEach((n, i) => { n.addEventListener('click', () => pick(i)); n.addEventL
 const note = $('#still-note'), tones = $$('main > section'), links = $$('#nav a'); let tone = null, lamp = 0, gone = false;
 function header() {
   set(note, 'slim', scrollY > vh * .5);
-  const line = scrollY + 38; let now = tones[0]; for (const s of tones) if (box[s.id].top <= line) now = s; const id = now.id, out = id !== 'build' && scrollY > box[id].end - vh * (id === 'home' ? .45 : 1) + 6; if (now === tone && out === gone) return; tone = now; gone = out; // once a screen is on its way out, its words must not run through the logo
-  const day = id === 'build' && lamp === 1; set(el.header, 'light', now.dataset.tone === 'light' || day); set(el.header, 'solid', ['results', 'proof', 'people'].includes(id) || day || el.slim && id === 'ai'); el.header.style.backgroundColor = id === 'connection' || out && now.dataset.tone === 'dark' ? '#1044d0fe' : id === 'people' || out && ['factory', 'ai'].includes(id) ? '#f1f5fafe' : id === 'build' && lamp !== 1 ? ['#1044d0eb', '', '#070d1ce0', '#0b1d3cd9', '#050b1ce0'][lamp] : ''; links.forEach((a) => a.hash === '#' + (id === 'build' && lamp === 3 ? 'walk' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  const line = scrollY + 38; let now = tones[0]; for (const s of tones) if (box[s.id].top <= line) now = s; const id = now.id, out = now !== tones[0] && scrollY < box[id].top || scrollY > box[id].end - vh * (id === 'home' ? .45 : 1) + 6; if (now === tone && out === gone) return; tone = now; gone = out; // while one screen hands over to the next, neither may run through the logo
+  const day = id === 'build' && lamp === 1; set(el.header, 'light', now.dataset.tone === 'light' || day); set(el.header, 'solid', ['results', 'proof', 'people'].includes(id) || day || el.slim && id === 'ai'); el.header.style.backgroundColor = id === 'connection' || out && now.dataset.tone === 'dark' ? '#1044d0fe' : id === 'people' || out && ['factory', 'ai'].includes(id) ? '#f1f5fafe' : id === 'build' && lamp !== 1 ? [['#1044d0', 'eb'], , ['#070d1c', 'e0'], ['#0b1d3c', 'd9'], ['#050b1c', 'e0']][lamp].map((c, i) => i && out ? 'fe' : c).join('') : ''; links.forEach((a) => a.hash === '#' + (id === 'build' && lamp === 3 ? 'walk' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 }
 const menu = $('#menu'), close = () => { set(el.header, 'menu', false); menu.setAttribute('aria-expanded', 'false'); }; menu.addEventListener('click', () => { const o = !el.header.classList.contains('menu'); set(el.header, 'menu', o); menu.setAttribute('aria-expanded', o); }); links.forEach((a) => a.addEventListener('click', () => { close(); site.jump = a.hash === '#walk'; })); addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
 const time = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' }), tick = () => { el.clock.textContent = time.format(new Date()) + ' ET'; }; tick(); if (!test) setInterval(tick, 1000);
@@ -117,12 +118,13 @@ function frame(now) {
   words(q, d, f, h); header(); slide(); listen(); if (!scenes) return;
   const { D } = scenes, sy = scrollY, look = [mouse.lx, -mouse.ly], o = { T, look, turn, intro: smooth(0, 1, intro) * 1.02, spot: fine && mouse.on > .01 ? [mouse.x, mouse.y, mouse.on] : null, lens };
   const show = (a, b, draw) => { const t = box[a].top - sy, e = box[b].end - sy; if (e <= 0 || t >= D.h) return false; D.clip(Math.max(0, t), Math.min(D.h, e)); draw(); return true; };
-  const come = (k, a) => { const d = Math.max(0, (box[k].top - sy) / D.h); return d ? [a[0], a[1] + d, a[2], a[3] + d] : a; }; // a drawing arrives together with its words
+  const pin = (k, e = k) => Math.max(0, box[k].top - sy) + Math.min(0, box[e].end - sy - vh), ride = (k, a, e) => { const d = pin(k, e) / D.h; return d ? [a[0], a[1] + d, a[2], a[3] + d] : a; }; // a drawing arrives together with its words, and leaves with them
   let marks = null, spot = null; show('home', 'home', () => { marks = scenes.hero(clamp(h), area.home, o); });
-  show('products', 'products', () => scenes.product(near, shelf.spin, come('products', area.products), o));
-  show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, come('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g)), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, come('network', area.network), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
-  tags.forEach((g, i) => { const p = marks?.[i]; if (p) g.style.transform = `translate(${p[0].toFixed(1)}px,${p[1].toFixed(1)}px)`; set(g, 'on', !!p); });
-  const found = !!spot && (d > 4.75 && d < 5.95 || d > 7.18); if (spot) { el.focus.style.transform = `translate(${spot[0].toFixed(1)}px,${spot[1].toFixed(1)}px)`; el.focus.style.setProperty('--s', Math.max(46, spot[2]).toFixed(1) + 'px'); } set(el.focus, 'on', found);
+  show('products', 'products', () => scenes.product(near, shelf.spin, ride('products', area.products), o));
+  show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', area.network), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
+  // a label sits inside its screen, which scrolls; the drawing is measured from the top of the window
+  tags.forEach((g, i) => { const p = marks?.[i]; if (p) g.style.transform = `translate(${p[0].toFixed(1)}px,${(p[1] - pin('home')).toFixed(1)}px)`; set(g, 'on', !!p); });
+  const found = !!spot && (d > 4.75 && d < 5.95 || d > 7.18); if (spot) { el.focus.style.transform = `translate(${spot[0].toFixed(1)}px,${(spot[1] - pin('ai')).toFixed(1)}px)`; el.focus.style.setProperty('--s', Math.max(46, spot[2]).toFixed(1) + 'px'); } set(el.focus, 'on', found);
 }
 function loop(now) {
   if (!modal && !document.hidden) { const a = last; if (Math.abs(scrollY - y) > .6 || mouse.drag) pace.since = now; if (scenes) { scenes.D.meter.start(); frame(now); scenes.D.meter.stop(); if (a && now - a < 250) judge(now - a, now); } else frame(now); } else last = now; requestAnimationFrame(loop);
@@ -139,7 +141,7 @@ async function footage() {
   const s = scenes.films.hall = { vid, f: 0, where: () => 0, get el() { return vid.readyState > 1 && !vid.error ? vid : img; } }; if (best) vid.addEventListener('error', () => { vid.src = 'media/lights.mp4'; if (!paused) vid.play().catch(() => {}); }, { once: true });
   if (WALK) { const next = new Image(); next.src = small ? 'media/walk-small.webp' : 'media/walk.webp'; scenes.films.next = next; }
   if (vid.requestVideoFrameCallback) { s.clocked = true; const seen = (_, m) => { s.time = m.mediaTime; s.fresh = true; vid.requestVideoFrameCallback(seen); }; vid.requestVideoFrameCallback(seen); }
-  import('./shot-aisle.js').then(({ fps, path, lines }) => { const n = path.length, all = n * 2 - 2; s.where = (t) => { const i = Math.round(t * fps) % all; return path[i < n ? i : all - i]; }; s.lines = scenes.D.traces(Uint8Array.from(atob(lines), (c) => c.charCodeAt(0)).buffer); if (s.last) s.last = null; }).catch(() => {});
+  import('./shot-aisle.js?v=7ff05a0b').then(({ fps, path, lines }) => { const n = path.length, all = n * 2 - 2; s.where = (t) => { const i = Math.round(t * fps) % all; return path[i < n ? i : all - i]; }; s.lines = scenes.D.traces(Uint8Array.from(atob(lines), (c) => c.charCodeAt(0)).buffer); if (s.last) s.last = null; }).catch(() => {});
 }
 
 /* ---------- short clips of the plant: each loads as it comes near and plays only while it can be seen ---------- */
@@ -154,7 +156,7 @@ const site = { R: null, asked: false, step: -1, n: -1, q: 1, try: trier(.3, .7),
 // Without the link to the walkthrough (#walk-link) on the page, the story ends when the lights go out, and the section is that much shorter.
 const WALK = !!$('#walk-link'), PART = WALK ? 1 : .825, WORK = [[0, 0], [.044, 1.7], [.100, 3.72], [.168, 5.5], [.202, 6.05], [.236, 6.75], [.270, 7.4], [.325, 7.4], [.440, 8.8], [.500, 9.22], [.530, 9.3], [.640, 9.9], [.785, 10.8], [.825, 10.8], [.927, 12.2], [1, 12.2]].filter((w) => w[0] <= PART).map(([p, t]) => [p / PART, t]); set(el.build, 'short', !WALK);
 const work = (p) => { let i = 0; while (i < WORK.length - 2 && p > WORK[i + 1][0]) i++; const [a, b] = [WORK[i], WORK[i + 1]]; return a[1] + (b[1] - a[1]) * clamp((p - a[0]) / (b[0] - a[0])); };
-async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
+async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=8dc44708'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
 const roll = (on) => { const v = scenes?.films.hall?.vid; if (v && on !== !v.paused) on ? v.play().catch(() => {}) : v.pause(); }; // the plant footage runs only while it can be seen
 function build(now, dt) {
   const b = box.build, sy = scrollY, step = sy - site.sy, p = clamp((sy - b.top) / (b.h - vh)); site.sy = sy; const c = p * PART, to = !calm ? work(p) : c > .86 ? 12.2 : c > .70 ? 10.8 : c > .56 ? 9.9 : c > .38 ? 9.24 : (site.pick ?? 5) > 4 ? 7.4 : WORK[site.pick + 1][1] - .03;
@@ -177,7 +179,7 @@ const strip = $('.strip'), rail = $('.run'); let railX = null;
 function slide() { const b = box.proof; if (y + vh < b.top || y > b.end) return; const w = strip.clientWidth, over = Math.max(0, rail.scrollWidth - w), u = clamp((y + vh - b.top) / (b.h + vh)), x = calm ? over * .12 : clamp(u * 1.02 + Math.sin(T * .13) * .012) * over; if (railX === null || Math.abs(x - railX) > .05) { railX = x; rail.style.transform = `translate3d(${(-x).toFixed(2)}px,0,0)`; } }
 
 /* ---------- what the camera saw ---------- */
-import('./eyes.js').then(({ EYES }) => { const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { set(e.target, 'on', true); seen.unobserve(e.target); } }, { threshold: .45 }); for (const n of $$('.eye')) { n.innerHTML = EYES[n.dataset.eye]; seen.observe(n); } });
+import('./eyes.js?v=a6a0eb73').then(({ EYES }) => { const seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { set(e.target, 'on', true); seen.unobserve(e.target); } }, { threshold: .45 }); for (const n of $$('.eye')) { n.innerHTML = EYES[n.dataset.eye]; seen.observe(n); } });
 
 /* ---------- the way into the walkthrough: change the link on the big button and the others follow ---------- */
 const door = $('#walk-link'); $$('[data-walk]').forEach((a) => { a.href = door.href; });
@@ -209,6 +211,6 @@ function start() {
   try { scenes = new Scenes(canvas, density(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight) < 1.6); born = performance.now(); } catch (e) { root.classList.add('no-gl'); for (const [k, id] of [['hero', 'home'], ['goods', 'products'], ['line', 'factory'], ['inspect', 'ai'], ['network', 'network'], ['tool', 'people'], ['mark', 'connection']]) { const i = Object.assign(new Image(), { src: `media/still-${k}.jpg`, alt: '', className: 'fallback', loading: 'lazy' }); ($('.pin', el[id]) || el[id]).prepend(i); } $$('.tag,.focus').forEach((n) => n.remove()); }
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); scenes = null; }); canvas.addEventListener('webglcontextrestored', () => location.reload());
   measure(); y = scrollY; if (scenes && !test) (globalThis.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { scenes?.stock(); setTimeout(() => scenes?.bench(), 600); }, { timeout: 4000 }); if (scenes) new IntersectionObserver((e, me) => { if (e.some((x) => x.isIntersecting)) { me.disconnect(); footage(); } }, { rootMargin: '160% 0px' }).observe(el.build);
-  new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure); if (test) test({ frame, scenes, site, WORK, measure, score, mixFor, set(o) { if ('T' in o) T = o.T; if ('intro' in o) intro = o.intro; if ('mouse' in o) { Object.assign(mouse, o.mouse); } if ('turn' in o) { turn[0] = turnTo[0] = o.turn; } if ('bench' in o) bench = o.bench; }, box, footage }); else requestAnimationFrame(loop);
+  new ResizeObserver(measure).observe(document.body); addEventListener('resize', measure); document.fonts?.ready.then(measure); if (test) test({ frame, scenes, site, WORK, SHELF, measure, score, mixFor, set(o) { if ('T' in o) T = o.T; if ('intro' in o) intro = o.intro; if ('mouse' in o) { Object.assign(mouse, o.mouse); } if ('turn' in o) { turn[0] = turnTo[0] = o.turn; } if ('bench' in o) bench = o.bench; }, box, footage }); else requestAnimationFrame(loop);
 }
 requestAnimationFrame(() => setTimeout(start));

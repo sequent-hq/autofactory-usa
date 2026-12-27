@@ -2,7 +2,6 @@
 const LOW = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, TAU = Math.PI * 2, N = 84, UP = LOW ? 36 : 46, IN = 8, TH = .012, clamp = (v) => Math.min(1, Math.max(0, v)), ease = (v) => { v = clamp(v); return v * v * v * (v * (v * 6 - 15) + 10); }, step = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 // p: the outline as [radius, height] from the middle of the base to the middle of the top, or to an open rim. k: folds or fins [how many, how deep, how sharp, from, to], from and to being the part of the outline they cover. tw: how far the folds turn. sq: [squareness, from, to]. rim: a wave along an open rim.
 const FORMS = [
-  { p: [[0, 0], [.050, 0], [.074, .010], [.088, .040], [.080, .058], [.092, .076], [.080, .094], [.092, .112], [.080, .130], [.092, .148], [.092, .176], [.112, .222], [.160, .296], [.200, .376], [.206, .454], [.176, .532], [.106, .590], [0, .612]] },                                   // a light bulb
   { p: [[0, .030], [.052, .030], [.074, .004], [.070, .050], [.094, .090], [.112, .170], [.122, .270], [.116, .370], [.094, .460], [.058, .540], [.020, .600], [0, .620]], k: [4, 1.55, 80, .16, .46] },                                                                               // a toy rocket
   { p: [[0, 0], [.140, 0], [.156, .010], [.146, .026], [.060, .040], [.036, .070], [.034, .180], [.034, .300], [.070, .318], [.236, .322], [.282, .338], [.268, .420], [.206, .506], [.110, .556], [0, .570]] },                                                                         // a table lamp
   { p: [[0, 0], [.200, 0], [.238, .004], [.240, .022], [.240, .120], [.238, .142], [.200, .146], [.150, .146], [.138, .118], [.092, .118], [.084, .176], [.074, .184], [0, .184]], k: [14, .13, -3, .08, .52] },                                                                        // a gear
@@ -11,7 +10,8 @@ const FORMS = [
   { p: [[0, 0], [.262, 0], [.286, .006], [.282, .030], [.170, .036], [.146, .062], [.122, .180], [.094, .320], [.066, .460], [.046, .560], [.034, .574], [0, .576]], sq: [7, 0, .36] },                                                                                                    // a cone on a square foot
   { p: [[0, 0], [.170, 0], [.206, .012], [.218, .050], [.220, .180], [.218, .320], [.206, .360], [.174, .374], [.160, .362], [0, .356]], k: [16, .034, 1, .30, .66] },                                                                                                                  // a speaker
   { p: [[0, 0], [.216, 0], [.238, .012], [.206, .110], [.152, .220], [.160, .300], [.214, .400], [.242, .440], [.236, .462], [.150, .468], [0, .466]], k: [12, .040, 1, .14, .70], tw: -.7 },                                                                                             // a stool
-  { p: [[0, 0], [.100, 0], [.118, .008], [.186, .064], [.238, .128], [.274, .196], [.300, .262], [.310, .292]], k: [11, .055, 1, .14, 1.2], tw: .5, open: 1, rim: .06 }                                                                                                                  // a bowl
+  { p: [[0, 0], [.100, 0], [.118, .008], [.186, .064], [.238, .128], [.274, .196], [.300, .262], [.310, .292]], k: [11, .055, 1, .14, 1.2], tw: .5, open: 1, rim: .06 },                                                                                                                  // a bowl
+  { p: [[0, 0], [.050, 0], [.074, .010], [.088, .040], [.080, .058], [.092, .076], [.080, .094], [.092, .112], [.080, .130], [.092, .148], [.092, .176], [.112, .222], [.160, .296], [.200, .376], [.206, .454], [.176, .532], [.106, .590], [0, .612]] }                                   // a light bulb
 ];
 for (const f of FORMS) { const n = f.p.length - 1; f.at = (v) => { const t = clamp(v) * n, i = Math.min(n - 1, Math.floor(t)), k = t - i, g = (j) => f.p[Math.max(0, Math.min(n, j))]; return [0, 1].map((c) => { const [a, b, d, e] = [g(i - 1)[c], g(i)[c], g(i + 1)[c], g(i + 2)[c]], m0 = (d - a) * .5, m1 = (e - b) * .5, w = Math.abs(d - b) * 2.4, s0 = Math.max(-w, Math.min(w, m0)), s1 = Math.max(-w, Math.min(w, m1)); return Math.max(0, b + k * (s0 + k * (-3 * b - 2 * s0 + 3 * d - s1 + k * (2 * b + s0 - 2 * d + s1)))); }); }; }
 // one level of a form: how far along the outline, inside or out. Then one point on it, around the middle.
@@ -22,6 +22,7 @@ function put(f, L, a, o) {
   if (L.e) { const n = f.sq[0]; g *= 1 + ((Math.abs(Math.cos(q)) ** n + Math.abs(Math.sin(q)) ** n) ** (-1 / n) * .92 - 1) * L.e; }
   o[0] = L.r * g; o[1] = Math.max(L.low, L.rim ? L.y + L.rim * Math.cos(k[0] * q) : L.y); return o;
 }
+const HOLD = (n) => n ? 1.1 : 3.4, ROUND = FORMS.reduce((a, _, n) => a + HOLD(n) + .95, 0); // the rocket comes first and stays longest
 const COS = Array.from({ length: N }, (_, j) => Math.cos(j / N * TAU)), SIN = Array.from({ length: N }, (_, j) => Math.sin(j / N * TAU));
 
 export class Fresh {
@@ -33,7 +34,7 @@ export class Fresh {
   }
   // age: seconds since it was first complete. Each form stays a moment, then the next one rises through it.
   to(age) {
-    const hold = 1.1, turn = .95, n = Math.floor(age / (hold + turn)), t = clamp((age - n * (hold + turn) - hold) / turn), key = n + t; if (key === this.age || t === 0 && this.done === n) return; this.age = key; this.done = t === 0 ? n : -1;
+    const turn = .95; let n = 0; age %= ROUND; while (age >= HOLD(n) + turn) age -= HOLD(n++) + turn; const t = clamp((age - HOLD(n)) / turn), key = n + t; if (key === this.age || t === 0 && this.done === n) return; this.age = key; this.done = t === 0 ? n : -1;
     const A = FORMS[n % FORMS.length], B = FORMS[(n + 1) % FORMS.length], { P, M, F, E } = this, a_ = [0, 0], b_ = [0, 0];
     const lay = (row, v, inner) => { const e = t ? ease(t * 1.8 - Math.min(1, v) * .8) : 0; const la = e < 1 && level(A, v, inner), lb = e > 0 && level(B, v, inner); for (let j = 0; j < N; j++) { const a = j / N * TAU; let r, y; if (la) { put(A, la, a, a_); r = a_[0]; y = a_[1]; } if (lb) { put(B, lb, a, b_); if (la) { r += (b_[0] - r) * e; y += (b_[1] - y) * e; } else { r = b_[0]; y = b_[1]; } } const o = (row * N + j) * 3; P[o] = r * COS[j]; P[o + 1] = y; P[o + 2] = r * SIN[j]; } };
     for (let i = 0; i <= UP; i++) lay(i, i / UP, false); for (let i = 0; i <= IN; i++) lay(UP + 1 + i, 1 + i / IN * .84, true);
