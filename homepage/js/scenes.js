@@ -1,9 +1,9 @@
 // What each section of the page draws, and where the camera stands.
-import { Drafter, I, move, mm, rotY, lerp, lerp3, clamp, smooth, unit, add } from './engine.js?v=51237316';
-import { buildLine, buildMap, poseLine, poseMold, poseInspect, FLAW, PALETTE, YA, BELT, GATE, EYE, APART, CLOSED, OPEN, partFrame } from './model.js?v=ad691fe2';
+import { Drafter, I, move, mm, rotY, lerp, lerp3, clamp, smooth, unit, add } from './engine.js?v=4c53e98a';
+import { buildLine, buildMap, poseLine, poseMold, poseInspect, FLAW, PALETTE, YA, BELT, GATE, EYE, APART, CLOSED, OPEN, partFrame } from './model.js?v=4092c550';
 import * as US from './us.js?v=3249f3fa';
-import { buildProducts, PRODUCTS, SIZE } from './products.js?v=aedc0ebe';
-import { Mill, MILL } from './mill.js?v=424384eb';
+import { buildProducts, PRODUCTS, SIZE } from './products.js?v=81f645e2';
+import { Mill, MILL } from './mill.js?v=cb87da90';
 
 const COBALT = [16 / 255, 68 / 255, 208 / 255], WHITE = [1, 1, 1], PAPER = [.945, .961, .98], SKY = [.57, .90, 1];
 const DARK = { paper: COBALT, lift: [.15, .37, .93], ink: WHITE, inkSolid: [.72, .82, 1], alpha: .92, alphaSolid: .5, hidden: .16, shadow: [.05, .235, .745], scan: WHITE, pal: PALETTE.map((c, i) => i === 7 ? [.97, .98, 1] : c) };
@@ -53,13 +53,21 @@ export class Scenes {
   }
 
   stock() { return this.P ||= buildProducts(this.D); }
-  // near[k] runs from 0 to 1 as product k arrives: drawn line by line, then filled with material. It runs back to 0 as the product leaves.
-  product(near, spin, area, o) {
-    const { D } = this, P = this.stock(), T = o.T; const lead = SIZE[PRODUCTS[near.indexOf(Math.max(...near))]]; let [x, y] = lead; near.forEach((a, k) => { const z = SIZE[PRODUCTS[k]], c = ez(a / .22); x = Math.max(x, lerp(lead[0], z[0], c)); y = Math.max(y, lerp(lead[1], z[1], c)); }); // room for everything in view while one gives way to the next
-   
+  // pile: what stands here, newest last: { k: which product, u: how far it has been built }. A line of light rises through the place. The drawing goes up with it, the finished part follows
+  // close behind, and whatever stood there before is gone once the light has passed. Any number can be on the way at once.
+  product(pile, spin, area, o) {
+    const { D } = this, P = this.stock(), T = o.T, last = PRODUCTS.length - 1, size = (p) => p && p.k >= 0 ? SIZE[PRODUCTS[p.k]] : [0, 0], now = pile[pile.length - 1];
+    const room = [0, 1].map((i) => Math.max(...(now && now.u >= 1 && now.k >= 0 ? [now] : pile.length ? pile : [{ k: 0 }]).map((p) => size(p)[i])) || SIZE[PRODUCTS[0]][i]); // room for everything in view while one gives way to the next
+    const g = this.room && pile.length && !o.cut ? 1 - Math.exp(-(o.dt || 0) * 7) : 1; this.room = room.map((v, i) => this.room ? lerp(this.room[i], v, g) : v); const [x, y] = this.room;
     const v = { ...BASE, ...DARK, ...stand(cam(0, 0, .52, .27, [0, y * .49, 0], x * (D.w < 560 ? 1.05 : 1.22), y * (D.w < 560 ? 1.06 : 1.30), .46), area, D, [o.look[0] + o.turn[0] * .4, o.look[1] + o.turn[1] * .3], [.5, .16]), fog: [60, 90], width: 1.25, hidden: .15, gloss: 1.02, inkSolid: COBALT, alphaSolid: .85, studio: { at: [0, .3, 0], r: 1.15, floor: true, shade: [.030, .150, .520] } }; D.begin(v);
-    const last = near.length - 1, fresh = P[PRODUCTS[last]].live; this.age = near[last] > .98 ? (this.age || 0) + Math.min(.05, Math.max(0, T - (this.then ?? T))) : near[last] > 0 ? this.age || 0 : 0; this.then = T; if (near[last] > 0) fresh.to(this.age); else this.from = T; // it starts to change once it is complete
-    const items = []; near.forEach((a, k) => { if (a <= 0) return; const full = ez((a - .42) / .52); items.push({ g: P[PRODUCTS[k]], m: rotY(k === last ? (T - (this.from ?? T)) * .18 - .46 + (k - spin) * .2 : T * .16 + spin * .55 + (k - spin) * .2 + .48), draw: ez(a / .64), solid: full, faces: full > .01, hidden: .30 * (1 - full) }); }); D.draw(items);
+    const mine = pile.some((p) => p.k === last), fresh = P[PRODUCTS[last]].live; this.age = now && now.k === last && now.u >= 1 ? (this.age || 0) + Math.min(.05, Math.max(0, T - (this.then ?? T))) : mine ? this.age || 0 : 0; this.then = T; if (mine) fresh.to(this.age); else this.from = T; // it starts to change once it is complete
+    const items = []; let low = 0;
+    for (let j = pile.length - 1; j >= 0 && low < 90; j--) {
+      const p = pile[j]; p.tall ??= Math.max(size(p)[1], size(pile[j - 1])[1]) + .10; p.took = .62 + .42 * p.tall; const lead = p.tall * .17, up = p.u >= 1 ? 99 : Math.max(.0004, smooth(0, 1, p.u) * (p.tall + lead)), done = p.u >= 1 ? 99 : up - lead;
+      if (p.k >= 0 && up > low) items.push({ g: P[PRODUCTS[p.k]], m: rotY(p.k === last ? (T - (this.from ?? T)) * .18 - .46 + (p.k - spin) * .2 : T * .16 + spin * .55 + (p.k - spin) * .2 + .48), draw: 1, solid: 1, faces: done > low, band: low || up < 90 ? [low, Math.max(.0004, done)] : null, wire: low || up < 90 ? [low, up] : null, lead: up < 90 ? lead : 0, hidden: 0 });
+      low = Math.max(low, up);
+    }
+    D.draw(items);
   }
 
   // q: -1 entering, 0-4 the four steps, 4-5 on the way to inspection, 5-8 inspect, adjust, verify

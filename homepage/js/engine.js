@@ -143,6 +143,8 @@ export function box(x, y, z, w, h, d, mat = 0) { // centre x, z and bottom y
 export function sheet(polys, mat = 0) { const T = []; for (const q of polys) for (let i = 1; i < q.length - 1; i++) T.push(...q[0], ...q[i], ...q[i + 1]); return solid(T, mat); }
 
 /* ---------- shaders ---------- */
+// An item can stand between two heights only, so one thing can be built up through another. Nothing is cut while the upper height is 0.
+const BAND = `uniform vec2 uBand; bool outside(float y){ return uBand.y>0.&&(y<uBand.x||y>uBand.y); }`, WHOLE = [0, 0];
 const LENS = `
 uniform vec4 uLens,uPlane; uniform vec2 uSolid; // lens: centre x z, radii; plane: normal, distance; solid: lens strength, whole item
 float side(vec3 p){ return uPlane.w-dot(uPlane.xyz,p); }
@@ -198,15 +200,17 @@ vec3 scan(vec3 c,vec3 p){
 const BITE = 'length(P-uCut.xyz)+.012*sin(P.x*47.)+.010*sin(P.y*61.+2.)+.012*sin(P.z*53.)'; // the ragged edge of an unfinished corner
 const FACE_FS = `#version 300 es
 precision highp float; in vec3 vW,vN,vL; in float vA; flat in int vM; out vec4 o;
-uniform vec3 uEye,uPaper,uLift; uniform vec2 uFog; uniform vec3 uPal[9],uTone[9]; uniform vec4 uCut; uniform vec4 uFlat; uniform float uFade,uMirror,uGloss,uPhase; ${LENS} ${SCAN} ${STUDIO}
+uniform vec3 uEye,uPaper,uLift; uniform vec2 uFog; uniform vec3 uPal[9],uTone[9]; uniform vec4 uCut; uniform vec4 uFlat; uniform float uFade,uMirror,uGloss,uPhase; ${LENS} ${SCAN} ${STUDIO} ${BAND}
 const vec2 MAT[9]=vec2[9](vec2(0.,.34),vec2(.15,.46),vec2(.10,.42),vec2(0.,.24),vec2(.92,.30),vec2(0.,.62),vec2(.2,.10),vec2(0.,.30),vec2(0.,.5));
 void main(){
   if(uFlat.a>0.){ o=vec4(uFlat.rgb,1.); float f=smoothstep(uFog.x,uFog.y,distance(vW,uEye)); o.rgb=mix(o.rgb,uPaper,f); return; }
+  if(outside(vW.y)) discard;
   float edge=0.; if(uCut.w>0.){ vec3 P=vL; float k=${BITE}; if(k<uCut.w) discard; edge=1.-smoothstep(uCut.w,uCut.w+.012,k); }
   float far=distance(uEye,vW); vec3 V=(uEye-vW)/far, N=normalize(vN); if(dot(N,V)<0.) N=-N; float nv=dot(N,V), s=solidAt(vW), f=smoothstep(uFog.x,uFog.y,far); if(uMirror>0.&&(s<.5||vW.y<0.)) discard; if(uPhase>1.5&&s<=.001) discard; if(uPhase>.5&&uPhase<1.5) s=0.;
   vec3 pc=mix(uPaper,uLift,.10+.55*pow(1.-nv,2.)+.18*max(N.y,0.)), c=pc;
   if(s>.001){ vec2 mt=MAT[vM], L=uMirror>0.?vec2(.82,.9):lamps(vW,N,${FINE ? 'far' : 'vA'},true); c=film(lit(L,N,V,uTone[vM],mt.x,mt.y)*(vM==8?1.18:uGloss)); if(vM==8) c=mix(uPal[vM],c,.55); }
   o=vec4(mix(pc,c,s),1.); o.rgb=mix(o.rgb,vec3(1.),edge);
+  if(uBand.y>0.){ float d=uBand.y-vW.y, e=uBand.x>0.?vW.y-uBand.x:9.; o.rgb=mix(o.rgb,vec3(.57,.90,1.),max(.85*exp(-d*26.),.9*exp(-e*22.))); o.rgb=mix(o.rgb,vec3(1.),exp(-d*d*2.2e4)); } // fresh off the light, or about to go
   o.rgb=mix(scan(o.rgb,vW),uPaper,max(f,uFade));
 }`;
 // Plain paper faces: worked out at the corners, so they cost next to nothing.
@@ -218,8 +222,8 @@ precision highp float; in vec3 vW; in vec2 vT; out vec4 o; uniform vec3 uPaper,u
 void main(){ o=vec4(mix(scan(mix(uPaper,uLift,vT.x),vW),uPaper,vT.y),1.); }`;
 // The machines upside down in the polished floor: color and light only.
 const MIRROR_FS = `#version 300 es
-precision highp float; in vec3 vW,vN; flat in int vM; out vec4 o; uniform vec3 uTone[9],uSun; ${LENS}
-void main(){ if(vW.y<0.||solidAt(vW)<.5) discard; vec3 N=normalize(vN); o=vec4(sqrt(clamp(uTone[vM]*(.74+.22*N.y+.36*max(dot(N,uSun),0.)),0.,1.)),1.); }`;
+precision highp float; in vec3 vW,vN; flat in int vM; out vec4 o; uniform vec3 uTone[9],uSun; ${LENS} ${BAND}
+void main(){ if(vW.y<0.||solidAt(vW)<.5||outside(vW.y)) discard; vec3 N=normalize(vN); o=vec4(sqrt(clamp(uTone[vM]*(.74+.22*N.y+.36*max(dot(N,uSun),0.)),0.,1.)),1.); }`;
 // The floor: paper under the drawing, polished under the finished machines.
 const GROUND_FS = `#version 300 es
 precision highp float; in vec3 vW,vN,vL; flat in int vM; out vec4 o; uniform vec3 uEye,uPaper,uShade; uniform vec2 uFog; ${LENS} ${STUDIO}
@@ -256,6 +260,10 @@ const DEPTH_VS = `#version 300 es
 precision highp float; layout(location=0) in vec3 p; uniform mat4 M,VP; void main(){ gl_Position=VP*(M*vec4(p,1.)); }`;
 const DEPTH_FS = `#version 300 es
 precision mediump float; void main(){}`;
+// a part that is only half built throws half a shadow
+const PARTLY_VS = `#version 300 es
+precision highp float; layout(location=0) in vec3 p; uniform mat4 M,VP; out float vY; void main(){ vec4 w=M*vec4(p,1.); vY=w.y; gl_Position=VP*w; }`, PARTLY_FS = `#version 300 es
+precision highp float; in float vY; ${BAND} void main(){ if(outside(vY)) discard; }`;
 const LINE_VS = `#version 300 es
 precision highp float; layout(location=0) in vec2 q; layout(location=1) in vec3 a; layout(location=2) in vec3 b; layout(location=3) in vec3 na; layout(location=4) in vec3 nb; layout(location=5) in vec4 k; // k: kind, seed, start, stroke length
 uniform mat4 M,VP; uniform vec3 uEye; uniform vec2 uRes; uniform float uW,uDraw,uHid,uPx; out float vA,vD,vHw; flat out float vK,vG; flat out vec2 vE; out vec3 vP,vLc;
@@ -276,10 +284,11 @@ void main(){
 }`;
 const LINE_FS = `#version 300 es
 precision highp float; in float vA,vD,vHw; flat in float vK,vG; flat in vec2 vE; in vec3 vP,vLc; out vec4 o; uniform float uStudio;
-uniform vec3 uInk,uInkS,uEye; uniform vec2 uFog; uniform vec4 uCut; uniform float uAlpha,uAlphaS,uDash,uDashT; ${LENS}
+uniform vec3 uInk,uInkS,uEye; uniform vec2 uFog; uniform vec4 uCut; uniform float uAlpha,uAlphaS,uDash,uDashT,uLead; ${LENS} ${BAND}
 void main(){
+  if(outside(vP.y)) discard;
   if(uCut.w!=0.){ vec3 P=vLc; float k=${BITE}; if(uCut.w>0.?k<uCut.w:k>-uCut.w) discard; }
-  float a=clamp(vHw-.5-abs(vA)*vHw,0.,1.)*vG*(vK>1.5?.72:1.), s=solidAt(vP); if(uDash>0.){ float m=mod(vD-uDashT,uDash); a*=clamp(min(m,uDash*.55-m)+.5,0.,1.); }
+  float a=clamp(vHw-.5-abs(vA)*vHw,0.,1.)*vG*(vK>1.5?.72:1.), s=uBand.y>0.&&vP.y>uBand.y-uLead?0.:solidAt(vP); if(uDash>0.){ float m=mod(vD-uDashT,uDash); a*=clamp(min(m,uDash*.55-m)+.5,0.,1.); }
   float f=smoothstep(uFog.x,uFog.y,distance(vP,uEye)); vec3 is=uInkS; float as=uAlphaS; if(uStudio>0.){ is=vE.x>.5?vec3(1.):uInkS; as*=vE.x>.5?1.3*vE.y:vK<.5?.42:vK>1.5?.95:vK>1.3?0.:.6; } o=vec4(mix(uInk,is,s),a*mix(uAlpha,as,s)*(1.-f)); if(o.a<.004) discard;
 }`;
 const DOT_VS = `#version 300 es
@@ -356,7 +365,7 @@ export class Drafter {
     this.face = prog(FACE_VS, FACE_FS); this.line = prog(LINE_VS, LINE_FS); this.dot = prog(DOT_VS, DOT_FS); this.floor = prog(FLOOR_VS, FLOOR_FS); this.pen = prog(TRACE_VS, TRACE_FS); this.mist = prog(FLOOR_VS, VEIL_FS);
     this.quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enable(gl.DEPTH_TEST); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    this.pal = new Float32Array(27); this.ground = prog(FACE_VS, GROUND_FS); this.depth = prog(DEPTH_VS, DEPTH_FS); this.paper = prog(PAPER_VS, PAPER_FS); if (FINE) { this.soft = prog(FACE_VS, SOFT_FS); this.melt = prog(FLOOR_VS, MELT_FS); } else { this.probe = prog(PROBE_VS, DEPTH_FS, 'oA'); this.floormap = prog(FLOOR_VS, FLOORMAP_FS); this.floorkey = prog(FLOOR_VS, FLOORKEY_FS); this.mirror = prog(FACE_VS, MIRROR_FS); this.smooth = prog(FLOOR_VS, SMOOTH_FS); gl.vertexAttrib1f(3, 1); } this.makeLights(); this.band = [0, 0, 1, 1];
+    this.pal = new Float32Array(27); this.ground = prog(FACE_VS, GROUND_FS); this.depth = prog(DEPTH_VS, DEPTH_FS); this.partly = prog(PARTLY_VS, PARTLY_FS); this.paper = prog(PAPER_VS, PAPER_FS); if (FINE) { this.soft = prog(FACE_VS, SOFT_FS); this.melt = prog(FLOOR_VS, MELT_FS); } else { this.probe = prog(PROBE_VS, DEPTH_FS, 'oA'); this.floormap = prog(FLOOR_VS, FLOORMAP_FS); this.floorkey = prog(FLOOR_VS, FLOORKEY_FS); this.mirror = prog(FACE_VS, MIRROR_FS); this.smooth = prog(FLOOR_VS, SMOOTH_FS); gl.vertexAttrib1f(3, 1); } this.makeLights(); this.band = [0, 0, 1, 1];
     const T = [], S = 60; T.push(-S, 0, -S, 0, 1, 0, 0, -S, 0, S, 0, 1, 0, 0, S, 0, S, 0, 1, 0, 0, -S, 0, -S, 0, 1, 0, 0, S, 0, S, 0, 1, 0, 0, S, 0, -S, 0, 1, 0, 0); this.floorG = this.upload({ f: T, e: [] });
   }
   makeLights() {
@@ -394,7 +403,8 @@ export class Drafter {
     this.settle();
   }
   lookFrom(d, c, R) { return mm([1 / R, 0, 0, 0, 0, 1 / R, 0, 0, 0, 0, -1 / (2 * R), 0, 0, 0, -1, 1], lookAt(add(c, d, 2 * R), c, Math.abs(d[1]) > .97 ? [1, 0, 0] : [0, 1, 0])); }
-  casters(list) { const gl = this.gl, U = this.depth.u; gl.useProgram(this.depth.p); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.L.fb); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); return (m, S) => { gl.viewport(0, 0, S, S); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(U.VP, false, m); for (const i of list) { gl.uniformMatrix4fv(U.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); } }; }
+  casters(list) { const gl = this.gl, U = this.depth.u; gl.useProgram(this.depth.p); gl.disable(gl.SCISSOR_TEST); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.bindFramebuffer(gl.FRAMEBUFFER, this.L.fb); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); return (m, S) => { gl.viewport(0, 0, S, S); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(U.VP, false, m); let some = false; for (const i of list) { if (i.band) { some = true; continue; } gl.uniformMatrix4fv(U.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); }
+    if (some) { const Q = this.partly; gl.useProgram(Q.p); gl.uniformMatrix4fv(Q.u.VP, false, m); for (const i of list) if (i.band) { gl.uniform2fv(Q.u.uBand, i.band); gl.uniformMatrix4fv(Q.u.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); } gl.useProgram(this.depth.p); } }; }
   skyward(i, c, R, pass) { const gl = this.gl, L = this.L, m = this.lookFrom([L.dirs[i * 3], L.dirs[i * 3 + 1], L.dirs[i * 3 + 2]], c, R); L.mats.set(m, i * 16); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, L.sky, 0, i); pass(m, L.skyS); }
   settle() { const gl = this.gl; gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.enable(gl.SCISSOR_TEST); gl.viewport(0, 0, this.W, this.H); gl.bindVertexArray(null); }
   // Measure the soft light once for things that stand together, and store it at every corner.
@@ -433,14 +443,14 @@ export class Drafter {
   project(p) { const m = this.VP, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; if (w <= .05) return null; return [(at(m, p)[0] / w * .5 + .5) * this.w, (.5 - at(m, p)[1] / w * .5) * this.h, w]; }
   scale(i) { const p = at(i.m, i.g.c), e = this.v.eye; return this.H / (2 * Math.tan(this.v.fov / 2) * Math.max(.5, Math.hypot(p[0] - e[0], p[1] - e[1], p[2] - e[2]))); }
   common(pr) { const gl = this.gl, u = pr.u, v = this.v; gl.useProgram(pr.p); gl.uniformMatrix4fv(u.VP, false, this.VP); gl.uniform3fv(u.uEye, v.eye); gl.uniform2fv(u.uFog, v.fog); gl.uniform4fv(u.uLens, v.lens); gl.uniform2f(u.uSolid, v.solid, v.solidAll || 0); gl.uniform4fv(u.uPlane, v.plane || [0, 0, 0, 0]); if (u.uPush) gl.uniform1f(u.uPush, (.6 + v.width * this.ratio * .5) * 2 * Math.tan(v.fov / 2) / this.H); if (u.uScan) { gl.uniform3fv(u.uScan, v.scan || v.ink); gl.uniform1f(u.uR, this.ratio); } }
-  // items: { g, m, cut, solid, alpha, hidden, draw, faces, shadow, fade }
+  // items: { g, m, cut, solid, alpha, hidden, draw, faces, shadow, fade, band: [from, to] in height for the faces, wire: the same for the lines }
   draw(items) {
     const gl = this.gl, v = this.v, F = this.face.u, L = this.line.u; items = items.filter((i) => i && i.g);
     const st = v.studio; if (st) { this.light(items, st.at, st.r, st.floor); if (FINE) this.glowing(items, st); }
     const setup = () => { this.common(this.face); this.lamps(this.face); gl.uniform3fv(F.uPaper, v.paper); gl.uniform3fv(F.uLift, v.lift); gl.uniform3fv(F.uPal, this.pal); gl.uniform3fv(F.uTone, this.pal.map((c) => c ** 2.2)); gl.uniform1f(F.uFade, 0); gl.uniform1f(F.uMirror, 0); gl.uniform1f(F.uPhase, 0); gl.uniform1f(F.uGloss, v.gloss || .97); }; setup();
     if (st && st.floor) { // reflections first, then the floor over them, then a clean depth buffer for the machines themselves
       const eye = v.eye, VP = this.VP; this.VP = mm(VP, [1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); v.eye = [eye[0], -eye[1], eye[2]]; const A = FINE ? this.face : this.mirror, U = A.u; if (FINE) { setup(); gl.uniform1f(F.uMirror, 1); gl.uniform4f(F.uFlat, 0, 0, 0, 0); } else { this.common(A); gl.uniform3fv(U.uTone, this.pal.map((c) => c ** 2.2)); gl.uniform3fv(U.uSun, this.L.sun); } gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
-      for (const i of items) if (i.faces !== false && i.shadow !== false) { gl.uniform2f(U.uSolid, v.solid, i.solid ?? v.solidAll ?? 0); if (FINE) gl.uniform4fv(U.uCut, i.cut || [0, 0, 0, 0]); gl.uniformMatrix4fv(U.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); }
+      for (const i of items) if (i.faces !== false && i.shadow !== false) { gl.uniform2f(U.uSolid, v.solid, i.solid ?? v.solidAll ?? 0); if (FINE) gl.uniform4fv(U.uCut, i.cut || [0, 0, 0, 0]); gl.uniform2fv(U.uBand, i.band || WHOLE); gl.uniformMatrix4fv(U.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); }
       this.VP = VP; v.eye = eye; const G = this.ground.u; this.common(this.ground); this.lamps(this.ground); gl.uniform3fv(G.uPaper, v.paper); gl.uniform3fv(G.uShade, st.shade); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.uniformMatrix4fv(G.M, false, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, st.at[0], 0, st.at[2], 1]); gl.bindVertexArray(this.floorG.vf); gl.drawArrays(gl.TRIANGLES, 0, 6); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT); setup();
     } else if (v.shadow) { // flat drafting shadow on the floor
       const S = [1, 0, 0, 0, -.44, 0, -.36, 0, 0, 0, 1, 0, 0, .001, 0, 1]; gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.uniform4f(F.uFlat, ...v.shadow, 1); gl.uniform4f(F.uCut, 0, 0, 0, 0);
@@ -449,7 +459,7 @@ export class Drafter {
     }
     const faces = (list, phase = 0) => {
       gl.useProgram(this.face.p); gl.uniform1f(F.uPhase, phase); gl.uniform4f(F.uFlat, 0, 0, 0, 0); gl.disable(gl.BLEND); gl.depthMask(phase !== 2); gl.depthFunc(gl.LEQUAL);  // the finished pass only colors what the paper pass already settled
-      for (const i of list) if (i.faces !== false) { gl.uniform2f(F.uSolid, v.solid, i.solid ?? v.solidAll ?? 0); gl.uniform4fv(F.uCut, i.cut || [0, 0, 0, 0]); gl.uniform1f(F.uFade, i.fade || 0); gl.uniformMatrix4fv(F.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); }
+      for (const i of list) if (i.faces !== false) { gl.uniform2f(F.uSolid, v.solid, i.solid ?? v.solidAll ?? 0); gl.uniform4fv(F.uCut, i.cut || [0, 0, 0, 0]); gl.uniform2fv(F.uBand, i.band || WHOLE); gl.uniform1f(F.uFade, i.fade || 0); gl.uniformMatrix4fv(F.M, false, i.m); gl.bindVertexArray(i.g.vf); gl.drawArrays(gl.TRIANGLES, 0, i.g.nf); }
       gl.enable(gl.BLEND); gl.depthMask(false);
     };
     const whole = items.filter((i) => i.solid >= .5), drawn = items.filter((i) => !(i.solid >= .5)); 
@@ -462,14 +472,14 @@ export class Drafter {
     this.common(this.line); gl.uniform2f(L.uRes, this.W, this.H); gl.uniform3fv(L.uInk, v.ink); gl.uniform3fv(L.uInkS, v.inkSolid || v.ink); gl.uniform1f(L.uStudio, st ? 1 : 0);
     const pass = (hidden) => {
       gl.depthFunc(hidden ? gl.GREATER : gl.LEQUAL); gl.uniform1f(L.uW, v.width * this.ratio * (hidden ? .85 : 1)); gl.uniform1f(L.uDash, hidden ? 8 * this.ratio : 0); gl.uniform1f(L.uDashT, 0); gl.uniform1f(L.uHid, hidden ? 1 : 0);
-      for (const i of items) { const k = (i.alpha ?? 1) * (1 - (i.fade || 0)), h = i.hidden ?? 1; if (k <= 0 || hidden && h <= 0) continue; gl.uniform2f(L.uSolid, v.solid, i.solid ?? v.solidAll ?? 0); gl.uniform1f(L.uAlpha, hidden ? v.hidden * k * h : v.alpha * k); gl.uniform1f(L.uAlphaS, hidden ? 0 : (v.alphaSolid ?? .4) * k); gl.uniform1f(L.uDraw, i.draw ?? v.draw ?? 1); if (hidden || i.dash) gl.uniform1f(L.uPx, this.scale(i)); gl.uniform4fv(L.uCut, i.cut || [0, 0, 0, 0]); if (i.dash && !hidden) { gl.uniform1f(L.uDash, i.dash * this.ratio); gl.uniform1f(L.uDashT, (i.dashT || 0) * this.ratio); } gl.uniformMatrix4fv(L.M, false, i.m); gl.bindVertexArray(i.g.ve); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i.g.ne); if (i.dash && !hidden) gl.uniform1f(L.uDash, 0); }
+      for (const i of items) { const k = (i.alpha ?? 1) * (1 - (i.fade || 0)), h = i.hidden ?? 1; if (k <= 0 || hidden && h <= 0) continue; gl.uniform2f(L.uSolid, v.solid, i.solid ?? v.solidAll ?? 0); gl.uniform1f(L.uAlpha, hidden ? v.hidden * k * h : v.alpha * k); gl.uniform1f(L.uAlphaS, hidden ? 0 : (v.alphaSolid ?? .4) * k); gl.uniform1f(L.uDraw, i.draw ?? v.draw ?? 1); if (hidden || i.dash) gl.uniform1f(L.uPx, this.scale(i)); gl.uniform4fv(L.uCut, i.cut || [0, 0, 0, 0]); gl.uniform2fv(L.uBand, i.wire || i.band || WHOLE); gl.uniform1f(L.uLead, i.lead || 0); if (i.dash && !hidden) { gl.uniform1f(L.uDash, i.dash * this.ratio); gl.uniform1f(L.uDashT, (i.dashT || 0) * this.ratio); } gl.uniformMatrix4fv(L.M, false, i.m); gl.bindVertexArray(i.g.ve); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i.g.ne); if (i.dash && !hidden) gl.uniform1f(L.uDash, 0); }
     };
     if (v.hidden > 0) pass(true); const live = v.solid > 0 || v.plane ? drawn : drawn.filter((i) => i.solid > 0); if (live.length || whole.length) { if (live.length) faces(live, 2); faces(whole); gl.useProgram(this.line.p); } pass(false); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
   // lines seen through everything: resin, scan beams, coolant
   xray(items, ink, width = 1.6) {
     const gl = this.gl, L = this.line.u, v = this.v; this.common(this.line); gl.uniform2f(L.uRes, this.W, this.H); gl.uniform3fv(L.uInk, ink); gl.uniform3fv(L.uInkS, ink); gl.uniform1f(L.uW, width * this.ratio); gl.uniform2f(L.uSolid, 0, 0); gl.uniform4f(L.uPlane, 0, 0, 0, 0); gl.uniform1f(L.uStudio, 0); gl.uniform1f(L.uHid, 0); gl.enable(gl.BLEND); gl.depthMask(false);
-    for (const i of items) { if (!i || i.alpha <= 0) continue; if (i.dash) gl.uniform1f(L.uPx, this.scale(i)); i.depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); gl.uniform1f(L.uDash, (i.dash || 0) * this.ratio); gl.uniform1f(L.uDashT, (i.dashT || 0) * this.ratio); gl.uniform1f(L.uAlpha, i.alpha ?? 1); gl.uniform1f(L.uAlphaS, i.alpha ?? 1); gl.uniform1f(L.uDraw, i.draw ?? 1); gl.uniform4fv(L.uCut, i.cut || [0, 0, 0, 0]); gl.uniformMatrix4fv(L.M, false, i.m); gl.bindVertexArray(i.g.ve); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i.g.ne); }
+    for (const i of items) { if (!i || i.alpha <= 0) continue; if (i.dash) gl.uniform1f(L.uPx, this.scale(i)); i.depth ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST); gl.uniform1f(L.uDash, (i.dash || 0) * this.ratio); gl.uniform1f(L.uDashT, (i.dashT || 0) * this.ratio); gl.uniform1f(L.uAlpha, i.alpha ?? 1); gl.uniform1f(L.uAlphaS, i.alpha ?? 1); gl.uniform1f(L.uDraw, i.draw ?? 1); gl.uniform4fv(L.uCut, i.cut || [0, 0, 0, 0]); gl.uniform2fv(L.uBand, i.wire || i.band || WHOLE); gl.uniform1f(L.uLead, i.lead || 0); gl.uniformMatrix4fv(L.M, false, i.m); gl.bindVertexArray(i.g.ve); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, i.g.ne); }
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
   }
   // translucent sheets of light

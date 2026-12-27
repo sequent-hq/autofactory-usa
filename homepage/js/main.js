@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js?v=4ed51fe8';
-import { clamp, smooth } from './engine.js?v=51237316';
+import { Scenes, TAGS } from './scenes.js?v=96f1053e';
+import { clamp, smooth } from './engine.js?v=4c53e98a';
 import { Score, mixFor } from './score.js?v=d9d1191c';
-import { MILL } from './mill.js?v=424384eb';
+import { MILL } from './mill.js?v=cb87da90';
 import { reel, steady } from './film.js?v=b755dea9';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,10 +25,15 @@ function measure() {
   for (const k of ['home', 'products', 'factory', 'ai', 'network', 'people', 'connection']) { const v = $('.view', el[k]), r = v.getBoundingClientRect(), p = v.parentElement.getBoundingClientRect(); area[k] = [(r.left - p.left) / W, (r.top - p.top) / H, (r.right - p.left) / W, (r.bottom - p.top) / H]; }
   // keep the drawing clear of the words, wherever they end up
   const rel = (s) => { const r = $(s).getBoundingClientRect(), p = $(s).closest('.pin').getBoundingClientRect(); return { l: (r.left - p.left) / W, t: (r.top - p.top) / H, r: (r.right - p.left) / W, b: (r.bottom - p.top) / H }; }, title = rel('.line-title'), list = rel('.steps'), text = rel('.ai'), ask = rel('.ask'), shelf = rel('.goods');
-  const slim = innerWidth < 821 || innerWidth <= innerHeight, beside = slim && innerWidth >= 560 && innerWidth <= innerHeight, bar = el.header.offsetHeight / H; el.slim = slim;
-  if (beside) { const r = Math.max(...goods.map((n) => $('button', n).getBoundingClientRect().right)) / W; area.products = [Math.max(area.products[0], r + .02), Math.max(area.products[1], ask.b + .02), area.products[2], area.products[3]]; } else if (slim) { area.products[1] = Math.max(area.products[1], ask.b + .03); area.products[3] = Math.min(area.products[3], shelf.t - .02); } else area.products[0] = Math.max(area.products[0], shelf.r - .03);
+  const slim = innerWidth < 821 || innerWidth <= innerHeight, bar = el.header.offsetHeight / H; el.slim = slim;
+  if (slim) { const r = Math.max(...goods.map((n) => $('button', n).getBoundingClientRect().right)) / W; area.products = [Math.max(area.products[0], r + .02), Math.max(area.products[1], ask.b + .02), area.products[2], area.products[3]]; } else area.products[0] = Math.max(area.products[0], shelf.r - .03);
   area.factory[1] = Math.max(area.factory[1], title.b + .078); if (list.l > .5) area.factory[2] = Math.min(area.factory[2], list.l - .095); else area.factory[3] = Math.min(area.factory[3], list.t - .03); if (text.r < .62) area.ai[0] = Math.max(area.ai[0], text.r + .105); else { area.ai[1] = Math.max(area.ai[1], bar + .02); area.ai[3] = Math.min(area.ai[3], text.t - .02); } const facts_ = rel('.facts-line'), list_ = rel('.stages'); el.hem = text.r < .62 ? 1 : text.t - .072; site.room = slim ? [facts_.b + .02, list_.t - .01] : null;
-  if (scenes) fit(W, H);
+  halo(); if (scenes) fit(W, H);
+}
+// a soft patch of paper behind every line of the opening words
+function halo() {
+  const o = opening.getBoundingClientRect(), lines = []; for (const n of [$('h1', opening), $('.lead', opening)]) { const w = document.createTreeWalker(n, 4), g = document.createRange(); while (w.nextNode()) { g.selectNodeContents(w.currentNode); for (const r of g.getClientRects()) if (r.width > 4) lines.push([r, n.tagName === 'P']); } }
+  patch.replaceChildren(...lines.map(([r, small]) => { const i = document.createElement('i'), trim = small ? .12 : .16; if (small) i.className = 'small'; i.style.cssText = `left:${(r.left - o.left).toFixed(1)}px;top:${(r.top - o.top + r.height * trim).toFixed(1)}px;width:${r.width.toFixed(1)}px;height:${(r.height * (1 - 2 * trim)).toFixed(1)}px`; return i; }));
 }
 /* ---------- sharpness: one drawn pixel for every pixel of the screen, two on ordinary screens ---------- */
 let exact = null; const small = Math.min(innerWidth, innerHeight) < 600, hand = matchMedia('(pointer: coarse)').matches;
@@ -66,7 +71,7 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { mous
 /* ---------- words that follow the drawing ---------- */
 el.tags.innerHTML = TAGS.map(([t, , d, c]) => `<span class="tag ${c}" style="--drop:${d}px"><b>${t}</b></span>`).join('');
 const tags = $$('.tag', el.tags), set = (n, c, v) => { if (n.classList.contains(c) !== v) n.classList.toggle(c, v); };
-const opening = $('.opening'); let step = 0, tab = 0, shade = 1, good = 0;
+const opening = $('.opening'), patch = document.createElement('div'); patch.className = 'halo'; patch.setAttribute('aria-hidden', 'true'); opening.prepend(patch); let step = 0, tab = 0, shade = 1, good = 0;
 function words(q, d, f, h) { // q is where the page is, d is how far the drawing has come
   const s = clamp(Math.floor(q), 0, 3); if (s !== step) { step = s; steps.forEach((n, i) => { set(n, 'on', i === s); $('button', n).setAttribute('aria-expanded', i === s); }); }
   if (q > -1 && q < 5) steps.forEach((n, i) => n.style.setProperty('--fill', clamp(q - i).toFixed(3)));
@@ -78,13 +83,15 @@ function words(q, d, f, h) { // q is where the page is, d is how far the drawing
 }
 
 /* ---------- the scroll points, and each drawing gets there at its own pace: a short scroll still plays the whole move ---------- */
-const { REST, LOOP } = MILL, quick = () => calm || !!test, near = goods.map((_, k) => 0), shelf = { at: 0, plus: 0, spin: 0, since: 0 }; let line_ = null, hero_ = null, seenY = scrollY, still = 0, bench = 1.1;
+const { REST, LOOP } = MILL, quick = () => calm || !!test && !test.live, pile = [], shelf = { at: 0, plus: 0, spin: 0, since: 0 }; let line_ = null, hero_ = null, seenY = scrollY, still = 0, bench = 1.1;
 // one product at a time: the page picks it, a click picks it, and left alone the next one comes by itself
 function choose(g, dt, now) {
   const n = goods.length, at = clamp(Math.floor(g + .06), 0, n - 1), away = g < -.98 || box.products.end < scrollY; if (at !== shelf.at) { shelf.at = at; shelf.since = now; } if (away) { shelf.plus = 0; shelf.since = now; } shelf.plus = clamp(at + shelf.plus, 0, n - 1) - at; let i = at + shelf.plus;
   if (!paused && !quick() && !mouse.drag && g > -.2 && box.products.end - scrollY > vh * .7 && i < n - 1 && now - Math.max(shelf.since, still) > 2600) { shelf.since = now; i++; shelf.plus = i - at; } // left alone, it runs through them and ends on something new
   if (i !== good) { good = i; goods.forEach((b, k) => { set(b, 'on', k === i); $('button', b).setAttribute('aria-pressed', k === i); }); }
-  near.forEach((a, k) => { const to = g > -.6 && !away && k === i; near[k] = quick() ? +to : clamp(a + (to ? dt / .85 : -dt / .48)); }); shelf.spin += (i - shelf.spin) * (quick() ? 1 : 1 - Math.exp(-dt * 3));
+  const want = g > -.6 && !away ? i : -1, now_ = pile.length ? pile[pile.length - 1].k : -1; // the newest is built up through whatever stands there; -1 clears the place
+  if (quick()) pile.splice(0, 9, ...want < 0 ? [] : [{ k: want, u: 1 }]); else { if (want !== now_) { const p = pile[pile.length - 1]; if (pile.length > 1 && p.u < .2) { pile.pop(); if (pile[pile.length - 1].k !== want) pile.push({ k: want, u: p.u }); } else pile.push({ k: want, u: 0 }); } for (const p of pile) p.u = Math.min(1, p.u + dt / (p.took || .95)); let n = 0; pile.forEach((p, j) => { if (p.u >= 1) n = j; }); pile.splice(0, Math.max(n, pile.length - 4)); if (pile.length === 1 && pile[0].k < 0 && pile[0].u >= 1) pile.length = 0; }
+  shelf.spin += (i - shelf.spin) * (quick() ? 1 : 1 - Math.exp(-dt * 3));
 }
 // the line rests on a finished picture of each step, and moves from one to the next without hurrying past the good parts
 const settle = (q) => q < 0 ? q : q < 4 ? Math.floor(q) + .78 : q < 5 ? q : [5.5, 6.74, 7.62][Math.min(2, Math.floor(q - 5))];
@@ -104,7 +111,7 @@ const note = $('#still-note'), tones = $$('main > section'), links = $$('#nav a'
 function header() {
   set(note, 'slim', scrollY > vh * .5);
   const line = scrollY + 38; let now = tones[0]; for (const s of tones) if (box[s.id].top <= line) now = s; const id = now.id, out = now !== tones[0] && scrollY < box[id].top || scrollY > box[id].end - vh * (id === 'home' ? .45 : 1) + 6; if (now === tone && out === gone) return; tone = now; gone = out; // while one screen hands over to the next, neither may run through the logo
-  const day = id === 'build' && lamp === 1; set(el.header, 'light', now.dataset.tone === 'light' || day); set(el.header, 'solid', ['results', 'proof', 'people'].includes(id) || day || el.slim && id === 'ai'); el.header.style.backgroundColor = id === 'connection' || out && now.dataset.tone === 'dark' ? '#1044d0fe' : id === 'people' || out && ['factory', 'ai'].includes(id) ? '#f1f5fafe' : id === 'build' && lamp !== 1 ? [['#1044d0', 'eb'], , ['#070d1c', 'e0'], ['#0b1d3c', 'd9'], ['#050b1c', 'e0']][lamp].map((c, i) => i && out ? 'fe' : c).join('') : ''; links.forEach((a) => a.hash === '#' + (id === 'build' && lamp === 3 ? 'walk' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  const day = id === 'build' && lamp === 1; set(el.header, 'light', now.dataset.tone === 'light' || day); set(el.header, 'soft', id === 'home' && !out); set(el.header, 'solid', ['results', 'proof', 'people'].includes(id) || day || el.slim && id === 'ai'); el.header.style.backgroundColor = id === 'connection' || out && now.dataset.tone === 'dark' ? '#1044d0fe' : id === 'people' || out && ['factory', 'ai'].includes(id) ? '#f1f5fafe' : id === 'build' && lamp !== 1 ? [['#1044d0', 'eb'], , ['#070d1c', 'e0'], ['#0b1d3c', 'd9'], ['#050b1c', 'e0']][lamp].map((c, i) => i && out ? 'fe' : c).join('') : ''; links.forEach((a) => a.hash === '#' + (id === 'build' && lamp === 3 ? 'walk' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 }
 const menu = $('#menu'), close = () => { set(el.header, 'menu', false); menu.setAttribute('aria-expanded', 'false'); }; menu.addEventListener('click', () => { const o = !el.header.classList.contains('menu'); set(el.header, 'menu', o); menu.setAttribute('aria-expanded', o); }); links.forEach((a) => a.addEventListener('click', () => { close(); site.jump = a.hash === '#walk'; })); addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); addEventListener('pointerdown', (e) => { if (el.header.classList.contains('menu') && !el.header.contains(e.target)) close(); });
 const time = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' }), tick = () => { el.clock.textContent = time.format(new Date()) + ' ET'; }; tick(); if (!test) setInterval(tick, 1000);
@@ -123,7 +130,7 @@ function frame(now) {
   const show = (a, b, draw) => { const t = box[a].top - sy, e = box[b].end - sy; if (e <= 0 || t >= D.h) return false; D.clip(Math.max(0, t), Math.min(D.h, e)); draw(); return true; };
   const pin = (k, e = k) => Math.max(0, box[k].top - sy) + Math.min(0, box[e].end - sy - vh), ride = (k, a, e) => { const d = pin(k, e) / D.h; return d ? [a[0], a[1] + d, a[2], a[3] + d] : a; }; // a drawing arrives together with its words, and leaves with them
   let marks = null, spot = null; show('home', 'home', () => { marks = scenes.hero(clamp(h), area.home, o); });
-  show('products', 'products', () => scenes.product(near, shelf.spin, ride('products', area.products), o));
+  show('products', 'products', () => scenes.product(pile, shelf.spin, ride('products', area.products), { ...o, dt: pass, cut: quick() }));
   show('factory', 'ai', () => { const g = smooth(4.05, 4.95, q); spot = scenes.line(d, ride('factory', area.factory.map((v, i) => v + (area.ai[i] - v) * g), 'ai'), { ...o, hem: 1 + (el.hem - 1) * g }); }); if (site.t > 8.5) show('build', 'build', () => scenes.floor(f, o)); show('network', 'network', () => scenes.net(n, ride('network', el.slim ? area.network : area.network.map((v, i) => { const u = smooth(.05, .8, n); return v * u + [.47, .17, .985, .95][i] * (1 - u); })), o)); show('people', 'people', () => { const a = area.people, d = (box.people.top - sy) / D.h; if (Math.abs(d) < .8) bench += paused ? 0 : pass; scenes.mill(calm ? REST : bench % LOOP, [a[0], a[1] + d, a[2], a[3] + d], o); }); show('connection', 'connection', () => { const a = area.connection, d = (box.connection.top - sy) / D.h; scenes.mark(m, [a[0], a[1] + d, a[2], a[3] + d], o); });
   // a label sits inside its screen, which scrolls; the drawing is measured from the top of the window
   tags.forEach((g, i) => { const p = marks?.[i]; if (p) { const Y = p[1] - pin('home'), [, , want, kind] = TAGS[i], low = kind.includes('under'), room = low ? vh - Y - 32 : Y - el.header.offsetHeight - (kind.includes('wide') ? 32 : 52), drop = Math.round(clamp(want * Math.min(1, vh / 800), 10, Math.max(10, room))); if (g.drop !== drop) g.style.setProperty('--drop', (g.drop = drop) + 'px'); g.style.transform = `translate(${p[0].toFixed(1)}px,${Y.toFixed(1)}px)`; } set(g, 'on', !!p); });
@@ -159,7 +166,7 @@ const site = { R: null, asked: false, step: -1, n: -1, q: 1, try: trier(.3, .7),
 // Without the link to the walkthrough (#walk-link) on the page, the story ends when the lights go out, and the section is that much shorter.
 const WALK = !!$('#walk-link'), PART = WALK ? 1 : .825, WORK = [[0, 0], [.044, 1.7], [.100, 3.72], [.168, 5.5], [.202, 6.05], [.236, 6.75], [.270, 7.4], [.325, 7.4], [.440, 8.8], [.500, 9.22], [.530, 9.3], [.640, 9.9], [.785, 10.8], [.825, 10.8], [.927, 12.2], [1, 12.2]].filter((w) => w[0] <= PART).map(([p, t]) => [p / PART, t]); set(el.build, 'short', !WALK);
 const work = (p) => { let i = 0; while (i < WORK.length - 2 && p > WORK[i + 1][0]) i++; const [a, b] = [WORK[i], WORK[i + 1]]; return a[1] + (b[1] - a[1]) * clamp((p - a[0]) / (b[0] - a[0])); };
-async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=6c240fad'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
+async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=3b8a9266'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
 const roll = (on) => { const v = scenes?.films.hall?.vid; if (v && on !== !v.paused) on ? v.play().catch(() => {}) : v.pause(); }; // the plant footage runs only while it can be seen
 function build(now, dt) {
   const b = box.build, sy = scrollY, step = sy - site.sy, p = clamp((sy - b.top) / (b.h - vh)); site.sy = sy; const c = p * PART, to = !calm ? work(p) : c > .86 ? 12.2 : c > .70 ? 10.8 : c > .56 ? 9.9 : c > .38 ? 9.24 : (site.pick ?? 5) > 4 ? 7.4 : WORK[site.pick + 1][1] - .03;
