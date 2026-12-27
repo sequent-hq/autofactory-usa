@@ -314,7 +314,11 @@ dialog::backdrop { background: #0a1e42cc; }
 .close::after { transform: rotate(-45deg); }
 #film { width: 100vw; height: 100vh; height: 100dvh; background: #03060f; color: #fff; }
 #film[open] { display: grid; place-items: center; }
-#film video { width: min(100vw, 177.7dvh); aspect-ratio: 16 / 9; max-height: 100dvh; background: #03060f; }
+#film video { grid-area: 1 / 1; width: min(100vw, 177.7dvh); aspect-ratio: 16 / 9; max-height: 100dvh; background: #03060f; }
+#film .hold { grid-area: 1 / 1; margin: 27vh 0 0; padding: 0 2px 13px; font-size: clamp(18px, 1.5vw, 24px); font-weight: 480; letter-spacing: -.02em; text-shadow: 0 0 14px #03060fb3, 0 0 4px #03060f80; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; position: relative; overflow: hidden; }
+#film.wait .hold { opacity: 1; visibility: visible; transition: opacity .25s; }
+#film .hold::after { content: ""; position: absolute; left: 0; bottom: 0; width: 45%; height: 2px; background: #fff; animation: hold 1.15s cubic-bezier(.6, 0, .4, 1) infinite alternate; }
+@keyframes hold { from { transform: translateX(-10%); } to { transform: translateX(132%); } }
 
 /* no WebGL: stills stand in for the live drawing */
 .fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
