@@ -348,7 +348,7 @@ html:has(dialog[open]) { scrollbar-color: #35538a #0c1f45; } html:has(#film[open
   #header { grid-template-columns: 1fr auto; }
   #menu { display: grid; }
   #nav { position: absolute; inset: var(--head) 0 auto; display: none; flex-direction: column; gap: 0; max-height: calc(100svh - var(--head)); overflow-y: auto; background: #fff; color: var(--navy); padding: 6px var(--pad) 20px; }
-  #header.menu { background: #fffffffe; color: var(--navy); }
+  #header.menu { background: #fffffffe !important; color: var(--navy); }
   #header.menu .mark { fill: var(--cobalt); }
   #header.menu #nav { display: flex; }
   #nav a { padding: 16px 0; font-size: 19px; border-bottom: 1px solid #0e23431f; }
