@@ -1,6 +1,6 @@
 // The country as a solid piece: one tile per state, and a small AutoFactory that can stand on any of them.
 import { Part, solid, box, sheet } from './engine.js?v=e7aa6522';
-import { forge } from './model.js?v=128f2fcd';
+import { forge } from './model.js?v=981b91ef';
 import { STATES } from './states.js?v=2a2c9893';
 
 const WHITE = 0, COBALT = 3, STEEL = 4, SKY = 6, LIGHT = 8;

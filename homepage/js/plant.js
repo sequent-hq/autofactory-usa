@@ -1,7 +1,7 @@
 // The AutoFactory building, piece by piece: shapes, where each piece goes, when it goes up and how.
 // One plan for the page (live) and the film (rendered). Meters, y up, front of the building at +z. Time runs in bars, 0 to 8.
 import { Part, solid, circleX, clamp, mm, move, rotX, rotY } from './engine.js?v=e7aa6522';
-import { WORD } from './word.js?v=ffe9f927';
+import { WORD } from './word.js?v=791906fd';
 
 export const X = [-38, -19.6, -3.3, 3.3, 19.6, 38], BAYS = 7, BAY = 68 / BAYS, Z = Array.from({ length: BAYS + 1 }, (_, i) => -34 + i * BAY);
 export const MAST = 25, TOP = 10.2, ROOF = 11.6, WALL = 13, DOOR = [3.8, 6.4], LAST = 8;
@@ -46,7 +46,7 @@ export const SHAPE = {
   lintel() { const p = bx(-DOOR[0], DOOR[0], DOOR[1], WALL, -.16, .16, 0); for (let x = -2.4; x < 3; x += 1.2) p.ink([[x, DOOR[1], .164], [x, WALL, .164]], [0, 0, 1]); return p.join(bx(-DOOR[0], DOOR[0], WALL, WALL + .22, -.2, .2, 3)); },
   mast() { return lattice(MAST, .8); }, jib() { const p = lattice(34, .5, true).join(bx(-11, 0, -.4, .4, -.45, .45, 4)).join(bx(-11, -8.6, -2.2, .2, -.8, .8, 2)).join(bx(-.9, 1.1, -2.2, .2, .6, 2.2, 0)); return p.join(bar([0, .4], [0, 4.6], .3)).join(bar([0, 4.5], [24, .5], .10)).join(bar([0, 4.5], [-10, .4], .10)); },
   sign() { // the logo on the front, in raised letters
-    const c = 2.6, k = c / 1000, u = c / 36.8, W = 361.4 * u, T = [], front = [], put = (x, y) => front.push([x - W / 2, y]); for (const [x, y] of forge().flatMap((q) => [q[0], q[1], q[2], q[0], q[2], q[3]])) put(x * u, (44.4 - y) * u); for (let i = 0; i < WORD.tri.length; i += 2) put(79 * u + WORD.tri[i] * k, WORD.tri[i + 1] * k);
+    const c = 2.6, k = c / 1000, u = c / 36.8, W = 363.6 * u, T = [], front = [], put = (x, y) => front.push([x - W / 2, y]); for (const [x, y] of forge().flatMap((q) => [q[0], q[1], q[2], q[0], q[2], q[3]])) put(x * u, (44.4 - y) * u); for (let i = 0; i < WORD.tri.length; i += 2) put(79 * u + WORD.tri[i] * k, WORD.tri[i + 1] * k);
     return raised(front, .30, 3); },
 };
 const forge = () => [[[0, 49], [27, 0], [41, 0], [14, 49]], [[19, 49], [43.5, 4.55], [43.5, 29.95], [33, 49]], [[43.5, 4.55], [68, 49], [54, 49], [43.5, 29.95]]];

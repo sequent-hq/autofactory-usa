@@ -1,7 +1,7 @@
 // The AutoFactory production line, modeled in code. Units are meters, y is up, the press runs along x.
 import { DETAIL, Part, solid, loft, circleX, rrectX, cyl, box, sheet, add, sub, mul, dot, cross, unit, len, lerp, lerp3, clamp, smooth, I, move, basis, rotX, mm } from './engine.js?v=e7aa6522';
 
-import { WORD, CELL } from './word.js?v=ffe9f927';
+import { WORD, CELL } from './word.js?v=791906fd';
 import { SHAPES } from './products.js?v=bb006079';
 
 export const YA = 2.05;                                  // height of the press axis

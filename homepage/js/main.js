@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js?v=358ca03b';
+import { Scenes, TAGS } from './scenes.js?v=13c97364';
 import { clamp, smooth } from './engine.js?v=e7aa6522';
 import { Score, mixFor } from './score.js?v=d9d1191c';
-import { MILL } from './mill.js?v=576f92be';
+import { MILL } from './mill.js?v=bdbc5093';
 import { reel, steady } from './film.js?v=b755dea9';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -25,10 +25,10 @@ function measure() {
   for (const k of ['home', 'products', 'factory', 'ai', 'network', 'people', 'connection']) { const v = $('.view', el[k]), r = v.getBoundingClientRect(), p = v.parentElement.getBoundingClientRect(); area[k] = [(r.left - p.left) / W, (r.top - p.top) / H, (r.right - p.left) / W, (r.bottom - p.top) / H]; }
   // keep the drawing clear of the words, wherever they end up
   const rel = (s) => { const r = $(s).getBoundingClientRect(), p = $(s).closest('.pin').getBoundingClientRect(); return { l: (r.left - p.left) / W, t: (r.top - p.top) / H, r: (r.right - p.left) / W, b: (r.bottom - p.top) / H }; }, title = rel('.line-title'), list = rel('.steps'), text = rel('.ai'), ask = rel('.ask'), shelf = rel('.goods');
-  const slim = innerWidth < 821 || innerWidth <= innerHeight, bar = el.header.offsetHeight / H; el.slim = slim;
+  const slim = innerWidth <= innerHeight || innerWidth < 821 && innerHeight > 500, bar = el.header.offsetHeight / H; el.slim = slim;
   if (slim) { const r = Math.max(...goods.map((n) => $('button', n).getBoundingClientRect().right)) / W; area.products = [Math.max(area.products[0], r + .02), Math.max(area.products[1], ask.b + .02), area.products[2], area.products[3]]; } else area.products[0] = Math.max(area.products[0], shelf.r - .03);
   area.factory[1] = Math.max(area.factory[1], title.b + .078); if (list.l > .5) area.factory[2] = Math.min(area.factory[2], list.l - .095); else area.factory[3] = Math.min(area.factory[3], list.t - .03); if (text.r < .62) area.ai[0] = Math.max(area.ai[0], text.r + .105); else { area.ai[1] = Math.max(area.ai[1], bar + .02); area.ai[3] = Math.min(area.ai[3], text.t - .02); } const facts_ = rel('.facts-line'), list_ = rel('.stages'); el.hem = text.r < .62 ? 1 : text.t - .072; site.room = slim ? [facts_.b + .02, list_.t - .01] : null;
-  if (!slim) { const t = $('#net-title').getBoundingClientRect(), q = $('.pin', el.network).getBoundingClientRect(); area.network[1] = Math.max(area.network[1], (t.bottom - q.top) / H - .02); } // the map stands below its headline, however short the window
+  if (!slim) { const t = $('#net-title').getBoundingClientRect(), q = $('.pin', el.network).getBoundingClientRect(); if (t.right > area.network[0] * W) area.network[1] = Math.max(area.network[1], (t.bottom - q.top) / H - .02); } // the map stands below its headline, however short the window, unless it has a place beside it
   halo(); if (scenes) fit(W, H);
 }
 // a soft patch of paper behind every line of the opening words
@@ -112,7 +112,7 @@ const note = $('#still-note'), tones = $$('main > section'), links = $$('#nav a'
 function header() {
   set(note, 'slim', scrollY > vh * .5);
   const line = scrollY + 38; let now = tones[0]; for (const s of tones) if (box[s.id].top <= line) now = s; const id = now.id, out = now !== tones[0] && scrollY < box[id].top || scrollY > box[id].end - vh * (id === 'home' ? .45 : 1) + 6; if (now === tone && out === gone) return; tone = now; gone = out; // while one screen hands over to the next, neither may run through the logo
-  const day = id === 'build' && lamp === 1; set(el.header, 'light', now.dataset.tone === 'light' || day); set(el.header, 'soft', id === 'home' && !out); set(el.header, 'solid', ['results', 'proof', 'people'].includes(id) || day || el.slim && id === 'ai'); el.header.style.backgroundColor = id === 'connection' || out && now.dataset.tone === 'dark' ? '#1044d0fe' : id === 'people' || out && ['factory', 'ai'].includes(id) ? '#f1f5fafe' : id === 'build' && lamp !== 1 ? [['#1044d0', 'eb'], , ['#070d1c', 'e0'], ['#0b1d3c', 'd9'], ['#050b1c', 'e0']][lamp].map((c, i) => i && out ? 'fe' : c).join('') : ''; links.forEach((a) => a.hash === '#' + (id === 'build' && lamp === 3 ? 'walk' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  const day = id === 'build' && lamp === 1; set(el.header, 'light', now.dataset.tone === 'light' || day); set(el.header, 'soft', id === 'home' && !out); set(el.header, 'solid', ['results', 'proof', 'people'].includes(id) || day || (el.slim || innerHeight <= 500) && id === 'ai'); el.header.style.backgroundColor = id === 'connection' || out && now.dataset.tone === 'dark' ? '#1044d0fe' : id === 'people' || out && ['factory', 'ai'].includes(id) ? '#f1f5fafe' : id === 'build' && lamp !== 1 ? [['#1044d0', 'eb'], , ['#070d1c', 'e0'], ['#0b1d3c', 'd9'], ['#050b1c', 'e0']][lamp].map((c, i) => i && out ? 'fe' : c).join('') : ''; links.forEach((a) => a.hash === '#' + (id === 'build' && lamp === 3 ? 'walk' : id) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 }
 const menu = $('#menu'), close = () => { set(el.header, 'menu', false); menu.setAttribute('aria-expanded', 'false'); }; menu.addEventListener('click', () => { const o = !el.header.classList.contains('menu'); set(el.header, 'menu', o); menu.setAttribute('aria-expanded', o); }); links.forEach((a) => a.addEventListener('click', () => { close(); site.jump = a.hash === '#walk'; })); addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); addEventListener('pointerdown', (e) => { if (el.header.classList.contains('menu') && !el.header.contains(e.target)) close(); });
 const time = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit', second: '2-digit' }), tick = () => { el.clock.textContent = time.format(new Date()) + ' ET'; }; tick(); if (!test) setInterval(tick, 1000);
@@ -167,7 +167,7 @@ const site = { R: null, asked: false, step: -1, n: -1, q: 1, try: trier(.3, .7),
 // Without the link to the walkthrough (#walk-link) on the page, the story ends when the lights go out, and the section is that much shorter.
 const WALK = !!$('#walk-link'), PART = WALK ? 1 : .825, WORK = [[0, 0], [.044, 1.7], [.100, 3.72], [.168, 5.5], [.202, 6.05], [.236, 6.75], [.270, 7.4], [.325, 7.4], [.440, 8.8], [.500, 9.22], [.530, 9.3], [.640, 9.9], [.785, 10.8], [.825, 10.8], [.927, 12.2], [1, 12.2]].filter((w) => w[0] <= PART).map(([p, t]) => [p / PART, t]); set(el.build, 'short', !WALK);
 const work = (p) => { let i = 0; while (i < WORK.length - 2 && p > WORK[i + 1][0]) i++; const [a, b] = [WORK[i], WORK[i + 1]]; return a[1] + (b[1] - a[1]) * clamp((p - a[0]) / (b[0] - a[0])); };
-async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=03d493b3'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
+async function siteUp() { if (site.asked) return; site.asked = true; try { const { Rise, COUNT } = await import('./rise.js?v=979bf3c3'); site.R = new Rise($('canvas', el.build)); site.count = COUNT; site.last = ''; } catch (e) { console.warn('The live building needs WebGL 2.', e.message); } }
 const roll = (on) => { const v = scenes?.films.hall?.vid; if (v && on !== !v.paused) on ? v.play().catch(() => {}) : v.pause(); }; // the plant footage runs only while it can be seen
 function build(now, dt) {
   const b = box.build, sy = scrollY, step = sy - site.sy, p = clamp((sy - b.top) / (b.h - vh)); site.sy = sy; const c = p * PART, to = !calm ? work(p) : c > .86 ? 12.2 : c > .70 ? 10.8 : c > .56 ? 9.9 : c > .38 ? 9.24 : (site.pick ?? 5) > 4 ? 7.4 : WORK[site.pick + 1][1] - .03;
