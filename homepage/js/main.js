@@ -161,7 +161,7 @@ async function footage() {
   const s = scenes.films.hall = { vid, f: 0, where: () => 0, get el() { return vid.readyState > 1 && !vid.error ? vid : img; } }; if (best) vid.addEventListener('error', () => { vid.src = 'media/lights.mp4'; if (!paused) vid.play().catch(() => {}); }, { once: true });
   if (WALK) { const next = new Image(); next.src = small ? 'media/walk-small.webp' : 'media/walk.webp'; scenes.films.next = next; }
   if (vid.requestVideoFrameCallback) { s.clocked = true; const seen = (_, m) => { s.time = m.mediaTime; s.fresh = true; vid.requestVideoFrameCallback(seen); }; vid.requestVideoFrameCallback(seen); }
-  import('./shot-aisle.js?v=7ff05a0b').then(({ fps, path, lines }) => { const n = path.length, all = n * 2 - 2; s.where = (t) => { const i = Math.round(t * fps) % all; return path[i < n ? i : all - i]; }; s.lines = scenes.D.traces(Uint8Array.from(atob(lines), (c) => c.charCodeAt(0)).buffer); if (s.last) s.last = null; }).catch(() => {});
+  import('./shot-aisle.js?v=6188f334').then(({ fps, path, lines }) => { const n = path.length, all = n * 2 - 2; s.where = (t) => { const i = Math.round(t * fps) % all; return path[i < n ? i : all - i]; }; s.lines = scenes.D.traces(Uint8Array.from(atob(lines), (c) => c.charCodeAt(0)).buffer); if (s.last) s.last = null; }).catch(() => {});
 }
 
 /* ---------- short clips of the plant: each loads as it comes near and plays only while it can be seen ---------- */
