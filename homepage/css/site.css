@@ -357,7 +357,7 @@ dialog::backdrop { background: #0a1e42cc; }
   .ai { width: 40vw; }
   #ai .view { left: 44%; width: 56%; }
 }
-@media (max-width: 820px), (max-aspect-ratio: 1/1) {
+@media (max-width: 820px) and (min-height: 501px), (max-aspect-ratio: 1/1) {
   :root { --head: 64px; }
   .touch { height: 38px; padding: 0 14px; font-size: 14px; }
   h1 { font-size: clamp(2.7rem, 12.3vw, 6rem); }
@@ -468,7 +468,9 @@ dialog::backdrop { background: #0a1e42cc; }
   :root { --head: 56px; }
   .ai .lead, .line-title p, .step:not(.on) { display: none; }
   #nav a { padding: 10px 0; font-size: 17px; }
-  .ai h2, .line-title h2, .net, .ask h2, #build h2 { font-size: 1.8rem; }
+  h2, #connection h2, #build .walk h2 { font-size: clamp(1.9rem, 5vw, 2.7rem); }
+  .ai h2, .line-title h2, .net, .ask h2, #build h2 { font-size: clamp(1.55rem, 4vw, 1.9rem); }
+  .ai { top: calc(50% + 24px); }
   .ask .lead, #build .up > .lead, #build .facts-line { display: none; }
   .goods { --size: 1.45rem; bottom: 14px; }
   .goods li { line-height: 1.2; }
@@ -490,6 +492,13 @@ dialog::backdrop { background: #0a1e42cc; }
   .net + p { bottom: 20px; max-width: 19em; }
   #network .view { left: 38%; top: 12%; width: 61%; height: 84%; }
   .curve { width: 200px; bottom: 12px; padding: 8px 12px; }
+  .walk { bottom: 26px; }
+  .walk .lead { font-size: 16px; margin-top: .7em; }
+  .walk .btn { margin-top: 16px; }
+  #build .pin::before { background: linear-gradient(82deg, #0a1a38f5 8%, #0a1c3dd0 46%, #0b1f4400 94%); }
+  #connection { padding: 78px var(--pad) 36px; }
+  #connection .by { margin-bottom: .9em; }
+  #connection .btn { margin-top: 22px; }
 }
 :root.calm { scroll-behavior: auto; }
 .calm *, .calm ::before, .calm ::after { transition-duration: .01s !important; animation-duration: .01s !important; animation-delay: 0s !important; }
