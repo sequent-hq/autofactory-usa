@@ -305,6 +305,7 @@ h2 { font-weight: 470; font-size: clamp(2.7rem, min(5.3vw, 9.6vh), 7rem); line-h
 #connection h2 { font-size: clamp(2.9rem, min(5.3vw, 10vh), 7.6rem); }
 #connection .btn { margin-top: clamp(30px, 4vw, 60px); justify-self: start; }
 #connection .by { margin-bottom: 1.4em; font-weight: 500; }
+#connection .pledge { margin-top: 1.2em; }
 
 footer { background: var(--navy); color: #fff; padding: clamp(40px, 6vw, 80px) var(--pad) 34px; }
 .foot { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
@@ -425,8 +426,8 @@ dialog::backdrop { background: #0a1e42cc; }
   .walk .lead { font-size: 16px; }
   .net { max-width: 9.5em; }
   #network .view { left: 1%; top: 27%; width: 98%; height: 46%; }
-  .net + p { right: var(--pad); bottom: 72px; font-size: 16px; }
-  #connection { align-content: end; padding-bottom: 90px; }
+  .net + p { right: var(--pad); bottom: min(72px, 9svh); font-size: 16px; }
+  #connection { align-content: end; padding-bottom: min(90px, 9svh); }
   #connection .view { left: 10%; top: 12%; width: 80%; height: 44%; }
   #connection h2 { font-size: clamp(2.1rem, 9.5vw, 5.4rem); }
   .foot nav { width: 100%; }
@@ -498,7 +499,8 @@ dialog::backdrop { background: #0a1e42cc; }
   #build .pin::before { background: linear-gradient(82deg, #0a1a38f5 8%, #0a1c3dd0 46%, #0b1f4400 94%); }
   #connection { padding: 78px var(--pad) 36px; }
   #connection .by { margin-bottom: .9em; }
-  #connection .btn { margin-top: 22px; }
+  #connection .pledge { margin-top: .7em; }
+  #connection .btn { margin-top: 18px; }
 }
 :root.calm { scroll-behavior: auto; }
 .calm *, .calm ::before, .calm ::after { transition-duration: .01s !important; animation-duration: .01s !important; animation-delay: 0s !important; }
