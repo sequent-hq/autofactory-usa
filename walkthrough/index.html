@@ -29,7 +29,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#0e2343">
 <link rel="preload" href="r1/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="modulepreload" href="r14-main.js"><link rel="modulepreload" href="r14-plant.js"><link rel="modulepreload" href="r14-shaders.js"><link rel="modulepreload" href="r14-motion.js"><link rel="modulepreload" href="r14-walk.js"><link rel="modulepreload" href="r14-gl.js"><link rel="modulepreload" href="r14-humanoid.js"><link rel="modulepreload" href="r14-nav.js"><link rel="modulepreload" href="r14-hud.js"><link rel="modulepreload" href="r14-sound.js"><link rel="modulepreload" href="r14-gyro.js"><link rel="modulepreload" href="r14-pace.js">
+<link rel="modulepreload" href="r15-main.js"><link rel="modulepreload" href="r15-plant.js"><link rel="modulepreload" href="r15-shaders.js"><link rel="modulepreload" href="r15-motion.js"><link rel="modulepreload" href="r15-walk.js"><link rel="modulepreload" href="r15-gl.js"><link rel="modulepreload" href="r15-humanoid.js"><link rel="modulepreload" href="r15-nav.js"><link rel="modulepreload" href="r15-hud.js"><link rel="modulepreload" href="r15-sound.js"><link rel="modulepreload" href="r15-gyro.js"><link rel="modulepreload" href="r15-pace.js">
 <style>
 @font-face { font-family: Geist; src: url(r1/Geist-Variable.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --cobalt: #1044d0; --navy: #0e2343; --sky: #91e5ff; --glass: #0a1a36b8; --line: #ffffff2e; --pad: clamp(14px, 2vw, 28px); --ease: cubic-bezier(.2, .9, .2, 1); color-scheme: dark; font: 450 15px/1.4 Geist, "Helvetica Neue", Arial, sans-serif; color: #fff; background: #0e2343; -webkit-text-size-adjust: 100%; }
@@ -100,6 +100,6 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   <p id="sub">Georgetown, Texas, in real time. Twenty-eight presses, two product lines and 14 docks, with robots making the rounds.</p>
   <div id="go"><div id="load" role="progressbar" aria-label="Loading"><div><i></i></div><span>Loading the plant</span></div><button class="btn fill" id="bWalk" hidden>Walk the floor</button><button class="btn open" id="bTour" hidden>Take the tour</button></div>
 </div>
-<script type="module" src="r14-main.js" onerror="try{var n=+sessionStorage.getItem('af-try')||0;if(n<3){sessionStorage.setItem('af-try',n+1);setTimeout(function(){location.reload()},900*(n+1))}else document.querySelector('#load span').textContent='The plant did not load. Check the connection and reload the page.'}catch(e){}"></script>
+<script type="module" src="r15-main.js" onerror="try{var n=+sessionStorage.getItem('af-try')||0;if(n<3){sessionStorage.setItem('af-try',n+1);setTimeout(function(){location.reload()},900*(n+1))}else document.querySelector('#load span').textContent='The plant did not load. Check the connection and reload the page.'}catch(e){}"></script>
 </body>
 </html>
