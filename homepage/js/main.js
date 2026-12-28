@@ -28,7 +28,16 @@ function measure() {
   const slim = innerWidth <= innerHeight || innerWidth < 821 && innerHeight > 500, bar = el.header.offsetHeight / H; el.slim = slim;
   if (slim) { const r = Math.max(...goods.map((n) => $('button', n).getBoundingClientRect().right)) / W; area.products = [Math.max(area.products[0], r + .02), Math.max(area.products[1], ask.b + .02), area.products[2], area.products[3]]; } else area.products[0] = Math.max(area.products[0], shelf.r - .03);
   area.factory[1] = Math.max(area.factory[1], title.b + .078); if (list.l > .5) area.factory[2] = Math.min(area.factory[2], list.l - .095); else area.factory[3] = Math.min(area.factory[3], list.t - .03); if (text.r < .62) area.ai[0] = Math.max(area.ai[0], text.r + .105); else { area.ai[1] = Math.max(area.ai[1], bar + .02); area.ai[3] = Math.min(area.ai[3], text.t - .02); } const facts_ = rel('.facts-line'), list_ = rel('.stages'); el.hem = text.r < .62 ? 1 : text.t - .072; site.room = slim ? [facts_.b + .02, list_.t - .01] : null;
-  if (!slim) { const t = $('#net-title').getBoundingClientRect(), q = $('.pin', el.network).getBoundingClientRect(); if (t.right > area.network[0] * W) area.network[1] = Math.max(area.network[1], (t.bottom - q.top) / H - .02); } // the map stands below its headline, however short the window, unless it has a place beside it
+  { // the map keeps clear of its headline and of the words below it: between them on a phone; elsewhere below or beside the headline, moved up or to the right of the words, whichever leaves the bigger map
+    const q = $('.pin', el.network).getBoundingClientRect(), t = $('#net-title').getBoundingClientRect(), w = $('#net-title + p').getBoundingClientRect(), a = area.network, under = t.bottom - q.top, over = w.top - q.top;
+    if (slim) { a[1] = (under + 14) / H; a[3] = (over - 16) / H; }
+    else {
+      if (t.right > a[0] * W) a[1] = Math.max(a[1], under / H - .02);
+      const wide = (l, b) => Math.min((a[2] - l) * W, (b - a[1]) * H * 2), low = (a[1] + a[3]) / 2 * H + (a[2] - a[0]) * W * .115, free = over - 26;
+      if (w.right > a[0] * W - 10 && low > free) { const up = a[3] - 2 * (low - free) / H, right = (w.right + 40) / W; if (wide(a[0], up) >= wide(right, a[3])) a[3] = up; else a[0] = right; }
+    }
+  }
+  if (slim) { const c = el.connection.getBoundingClientRect(), t = $('.by').getBoundingClientRect(); area.connection[3] = Math.min(area.connection[3], (t.top - c.top) / H - .03); } // the mark at the end stands above its words
   halo(); if (scenes) fit(W, H);
 }
 // a soft patch of paper behind every line of the opening words
