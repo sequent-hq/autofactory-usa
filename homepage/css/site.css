@@ -328,9 +328,11 @@ dialog::backdrop { background: #0a1e42cc; }
 .close { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; display: grid; place-items: center; }
 .close::before, .close::after { content: ""; grid-area: 1 / 1; width: 20px; height: 1.5px; background: currentColor; transform: rotate(45deg); }
 .close::after { transform: rotate(-45deg); }
-#film { width: 100vw; height: 100vh; height: 100dvh; background: #03060f; color: #fff; }
+#film { width: 100vw; height: 100vh; height: 100dvh; background: #03060f; color: #fff; touch-action: pinch-zoom; }
 #film[open] { display: grid; place-items: center; }
 #film video { grid-area: 1 / 1; width: min(100vw, 177.7dvh); aspect-ratio: 16 / 9; max-height: 100dvh; background: #03060f; }
+#film video:focus-visible { outline: 0; } /* the player shows its own focus */
+html:has(dialog[open]) { scrollbar-color: #35538a #0c1f45; } html:has(#film[open]) { scrollbar-color: #1d2a45 #03060f; } /* the page's scrollbar goes dark with the room */
 #film .hold { grid-area: 1 / 1; margin: 27vh 0 0; padding: 0 2px 13px; font-size: clamp(18px, 1.5vw, 24px); font-weight: 480; letter-spacing: -.02em; text-shadow: 0 0 14px #03060fb3, 0 0 4px #03060f80; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; position: relative; overflow: hidden; }
 #film.wait .hold { opacity: 1; visibility: visible; transition: opacity .25s; }
 #film .hold::after { content: ""; position: absolute; left: 0; bottom: 0; width: 45%; height: 2px; background: #fff; animation: hold 1.15s cubic-bezier(.6, 0, .4, 1) infinite alternate; }
