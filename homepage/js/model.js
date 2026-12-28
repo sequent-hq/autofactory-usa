@@ -254,16 +254,19 @@ const bez = (a, b, c, d, t) => { const s = 1 - t; return [0, 1, 2].map((i) => s 
 export const pressAt = (u) => lerp(CLOSED, OPEN, ez((u - .52) / .08) - ez((u - .83) / .08));
 const partFrame = (p, th) => basis([0, 0, 1], [Math.cos(th), Math.sin(th), 0], [-Math.sin(th), Math.cos(th), 0], p);
 
-function arm1(u) { // press to belt
-  const pick = [OPEN + .815, YA, 0], pre = [-1.10, YA, 0], wait = [-1.02, YA + .02, 1.32], over = [BELT.first, 1.80, BELT.z], put = [BELT.first, BELT.y + HOLD, BELT.z], H = Math.PI / 2; let p, th = 0;
-  const swing = (t) => bez(wait, [-.55, 2.42, 1.75], [.25, 2.25, 2.05], over, t); const s = (a, b) => ez((u - a) / (b - a));
-  if (u < .02) { p = lerp3(put, over, s(-.03, .02)); th = H; } else if (u < .15) { const t = 1 - s(.02, .15); p = swing(t); th = H * smooth(.15, .9, t); } else if (u < .60) p = wait; else if (u < .67) p = lerp3(wait, pre, s(.60, .67)); else if (u < .705) p = lerp3(pre, pick, s(.67, .70)); else if (u < .755) p = lerp3(pick, pre, s(.712, .752)); else if (u < .82) p = lerp3(pre, wait, s(.755, .82));
-  else if (u < .925) { const t = s(.82, .925); p = swing(t); th = H * smooth(.15, .9, t); } else if (u < .97) { p = lerp3(over, put, s(.925, .96)); th = H; } else { p = lerp3(put, over, s(.97, 1.02)); th = H; }
-  return { p, th, hold: u >= .705 && u < .968 };
+// Each move starts before the last one has finished, so the arm rounds its corners and only stops where it has to: at the part and at the belt.
+const along = (from, ...moves) => { const p = [...from]; let a = from; for (const [to, k] of moves) { for (let i = 0; i < 3; i++) p[i] += (to[i] - a[i]) * k; a = to; } return p; };
+export function arm1(u) { // press to belt
+  const pick = [OPEN + .815, YA, 0], pre = [-1.10, YA, 0], wait = [-1.02, YA + .02, 1.32], over = [BELT.first, 1.80, BELT.z], put = [BELT.first, BELT.y + HOLD, BELT.z], H = Math.PI / 2, s = (a, b) => ez((u - a) / (b - a)); if (u >= .968) u -= 1;
+  const swing = (t) => sub(bez(wait, [-.55, 2.42, 1.75], [.25, 2.25, 2.05], over, t), wait); let p, th = 0;
+  if (u < .30) { const t = 1 - s(.004, .170); p = add(add(wait, swing(t)), mul(sub(put, over), 1 - s(-.030, .030))); th = H * smooth(.15, .9, t); }
+  else if (u < .708) p = along(wait, [pre, s(.566, .676)], [pick, s(.654, .703)]);
+  else { const t = s(.798, .934); p = add(add(along(pick, [pre, s(.710, .758)], [wait, s(.738, .832)]), swing(t)), mul(sub(put, over), s(.906, .963))); th = H * smooth(.15, .9, t); }
+  return { p, th, hold: u >= .705 };
 }
-function arm2(u, level) { // belt to pallet
-  const put = [PALLET.x, PALLET.y + HOLD + level * NEST, PALLET.z], over2 = [PALLET.x, 1.95, PALLET.z], pick = [BELT.first + 3 * BELT.pitch, BELT.y + HOLD, BELT.z], over = [pick[0], 1.85, pick[2]], s = (a, b) => ez((u - a) / (b - a)), swing = (t) => bez(over, [6.1, 2.25, 2.55], [7.2, 2.35, 2.45], over2, t); let p;
-  if (u < .36) p = over; else if (u < .44) p = lerp3(over, pick, s(.36, .42)); else if (u < .50) p = lerp3(pick, over, s(.44, .50)); else if (u < .62) p = swing(s(.50, .62)); else if (u < .70) p = lerp3(over2, put, s(.62, .69)); else if (u < .76) p = lerp3(put, over2, s(.71, .76)); else if (u < .90) p = swing(1 - s(.76, .90)); else p = over;
+export function arm2(u, level) { // belt to pallet
+  const put = [PALLET.x, PALLET.y + HOLD + level * NEST, PALLET.z], over2 = [PALLET.x, 1.95, PALLET.z], pick = [BELT.first + 3 * BELT.pitch, BELT.y + HOLD, BELT.z], over = [pick[0], 1.85, pick[2]], s = (a, b) => ez((u - a) / (b - a)), swing = (t) => sub(bez(over, [6.1, 2.25, 2.55], [7.2, 2.35, 2.45], over2, t), over); let p;
+  if (u < .436) p = along(over, [pick, s(.350, .426)]); else if (u < .704) p = add(add(along(pick, [over, s(.440, .512)]), swing(s(.482, .630))), mul(sub(put, over2), s(.596, .694))); else p = add(add(over, swing(1 - s(.742, .915))), mul(sub(put, over2), 1 - s(.712, .792)));
   return { p, hold: u >= .432 && u < .705 };
 }
 export const CYCLE = 9; // seconds from one part to the next

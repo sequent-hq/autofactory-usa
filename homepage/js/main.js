@@ -1,8 +1,8 @@
 // AutoFactory homepage: ties the scroll position to the live drawing, and runs the controls.
-import { Scenes, TAGS } from './scenes.js?v=13c97364';
+import { Scenes, TAGS } from './scenes.js?v=f33feb12';
 import { clamp, smooth } from './engine.js?v=e7aa6522';
 import { Score, mixFor } from './score.js?v=d9d1191c';
-import { MILL } from './mill.js?v=bdbc5093';
+import { MILL } from './mill.js?v=f5c3e596';
 import { reel, steady } from './film.js?v=b755dea9';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -168,7 +168,7 @@ async function footage() {
 const pictures = () => $$('[data-pic]').forEach((n) => { const u = n.dataset.pic; delete n.dataset.pic; if (n.tagName === 'VIDEO') n.poster = u; else { n.style.backgroundImage = `url(${u})`; $('video', n).poster = u; } });
 document.readyState === 'complete' ? setTimeout(pictures, 700) : addEventListener('load', () => setTimeout(pictures, 700)); addEventListener('scroll', pictures, { once: true, passive: true });
 const loops = $$('[data-loop]');
-const clipsWatch = new IntersectionObserver((es) => { for (const e of es) { const v = e.target; v.near = e.isIntersecting; if (v.near && !v.src) { v.src = `media/${v.dataset.loop}.mp4`; v.preload = 'auto'; steady(v); } v.near && !paused ? v.play().catch(() => {}) : v.pause(); } }, { rootMargin: '15% 0px' }); loops.forEach((v) => clipsWatch.observe(v));
+const clipsWatch = new IntersectionObserver((es) => { for (const e of es) { const v = e.target; v.near = e.isIntersecting; if (v.near && !v.src) { v.src = `media/${v.dataset.loop}${v.clientWidth * (devicePixelRatio || 1) > 1100 && !navigator.connection?.saveData ? '-l' : ''}.mp4`; v.preload = 'auto'; steady(v); } v.near && !paused ? v.play().catch(() => {}) : v.pause(); } }, { rootMargin: '15% 0px' }); loops.forEach((v) => clipsWatch.observe(v));
 
 /* ---------- a factory goes up: the scroll builds it, and once started it finishes by itself ---------- */
 const site = { R: null, asked: false, step: -1, n: -1, q: 1, try: trier(.3, .7), budget: 3.8e6, last: '', t: 0, goal: 0, sy: scrollY, hold: 0 }, stages = $$('.stages li'), landed = $('.stages small'), facts = $('.facts-line');
@@ -226,6 +226,7 @@ const line = navigator.connection || {}, thin = !!line.saveData || /2g|3g/.test(
 const show = reel(film, thin ? [light, src] : [...(sharp ? [best] : []), src, light]);
 $$('[data-contact]').forEach((b) => b.addEventListener('click', () => open(contact))); $$('[data-film]').forEach((b) => { for (const e of ['pointerenter', 'focus', 'touchstart']) b.addEventListener(e, () => show.warm(true), { passive: true }); b.addEventListener('click', () => { open(film); show.play(); }); });
 const early = () => setTimeout(() => { if (!thin && !test && !document.hidden) show.warm(!small); }, 2500); document.readyState === 'complete' ? early() : addEventListener('load', early, { once: true }); // the first seconds are here before anyone presses play
+film.addEventListener('wheel', (e) => { if (!e.ctrlKey) e.preventDefault(); }, { passive: false }); // the page stays where it was while the film plays
 for (const d of [contact, film]) { $('[data-close]', d).addEventListener('click', () => d.close()); d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); d.addEventListener('close', () => { modal = false; show.stop(); score.quiet(1); }); }
 $('#copy').addEventListener('click', async (e) => { const b = e.currentTarget; try { await navigator.clipboard.writeText('info@sequent.com'); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('.mail')); b.textContent = 'Selected, press copy'; } setTimeout(() => { b.textContent = 'Copy address'; }, 2200); });
 
